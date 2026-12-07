@@ -85,7 +85,7 @@ st.markdown("""
         transform: rotate(2deg);
     }
 
-    /* Dark "Today" Summary Card (Image 2 inspired) */
+    /* Dark "Today" Summary Card */
     .today-dark-card {
         background: #181817;
         color: #F6F3EB;
@@ -216,7 +216,7 @@ st.markdown("""
         color: #064E3B;
     }
 
-    /* Colorful Chat Bubbles for Replies (Image 2 inspired) */
+    /* Colorful Chat Bubbles for Replies */
     .bubble-header {
         padding: 0.7rem 1rem;
         border-radius: 18px 18px 18px 4px;
@@ -251,17 +251,16 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # Editorial Masthead
-st.markdown("""
-<div class="journal-header">
-    <div>
-        <h1 class="brand-title">wo kecik</h1>
-        <div class="mono-sub">KITCHEN JOURNAL • TEMPAHAN • RESIT • SOP AUTOMATIK</div>
-    </div>
-    <div class="stamp-badge">
-        🇲🇾 ILMU SOVEREIGN AI<br>DAPUR AUNTY AZLINA • 2026
-    </div>
-</div>
-""", unsafe_allow_html=True)
+st.markdown(
+    '<div class="journal-header">'
+    '<div>'
+    '<h1 class="brand-title">wo kecik</h1>'
+    '<div class="mono-sub">KITCHEN JOURNAL • TEMPAHAN • RESIT • SOP AUTOMATIK</div>'
+    '</div>'
+    '<div class="stamp-badge">🇲🇾 ILMU SOVEREIGN AI<br>DAPUR AUNTY AZLINA • 2026</div>'
+    '</div>',
+    unsafe_allow_html=True
+)
 
 api_key = os.getenv("ILMU_API_KEY") or st.secrets.get("ILMU_API_KEY", "")
 
@@ -334,17 +333,19 @@ if run_btn:
 
 with right_col:
     if "parsed_data" not in st.session_state:
-        st.markdown("""
-        <div class="today-dark-card">
-            <div class="today-top">
-                <span class="today-title">Hari Ini</span>
-                <span class="today-date">● SOP AUNTY AZLINA</span>
-            </div>
-            <div class="today-sentence">
-                Sedia menyemak <strong>bayaran sah ✅</strong>, memastikan <strong>5 butiran wajib 📋</strong> lengkap, dan mengesan <strong>tempahan notis &lt; 2 minggu ⚡</strong> secara automatik.
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            '<div class="today-dark-card">'
+            '<div class="today-top">'
+            '<span class="today-title">Hari Ini</span>'
+            '<span class="today-date">● SOP AUNTY AZLINA</span>'
+            '</div>'
+            '<div class="today-sentence">'
+            'Sedia menyemak <strong>bayaran sah ✅</strong>, memastikan <strong>5 butiran wajib 📋</strong> lengkap, '
+            'dan mengesan <strong>tempahan notis &lt; 2 minggu ⚡</strong> secara automatik.'
+            '</div>'
+            '</div>',
+            unsafe_allow_html=True
+        )
         with st.container(border=True):
             st.markdown("👈 Klik **📂 DEMO AUNTY** atau muat naik fail **`.txt`** WhatsApp di sebelah kiri untuk mula.")
     else:
@@ -379,22 +380,23 @@ with right_col:
         ]
         rush_orders = [o for o in orders if o.get("short_notice")]
 
-        # Dark "Today" Summary Card (Image 2 aesthetic)
-        st.markdown(f"""
-        <div class="today-dark-card">
-            <div class="today-top">
-                <span class="today-title">Ringkasan Hari Ini</span>
-                <span class="today-date">● {len(orders)} REKOD DIKESAN</span>
-            </div>
-            <div class="today-sentence">
-                Ada <strong>{len(accepted_active)} tempahan aktif sah 🍱</strong>,
-                <strong>{len(unpaid_orders)} menunggu bayaran ⏳</strong>, dan
-                <strong>{len(rush_orders)} notis singkat &lt; 2 minggu ⚡</strong> perlu perhatian.
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        # Dark "Today" Summary Card
+        st.markdown(
+            f'<div class="today-dark-card">'
+            f'<div class="today-top">'
+            f'<span class="today-title">Ringkasan Hari Ini</span>'
+            f'<span class="today-date">● {len(orders)} REKOD DIKESAN</span>'
+            f'</div>'
+            f'<div class="today-sentence">'
+            f'Ada <strong>{len(accepted_active)} tempahan aktif sah 🍱</strong>, '
+            f'<strong>{len(unpaid_orders)} menunggu bayaran ⏳</strong>, dan '
+            f'<strong>{len(rush_orders)} notis singkat &lt; 2 minggu ⚡</strong> perlu perhatian.'
+            f'</div>'
+            f'</div>',
+            unsafe_allow_html=True
+        )
 
-        # Physical Folder-Tab Bar (Image 1 aesthetic)
+        # Physical Folder-Tab Bar
         t_orders, t_kitchen, t_replies = st.tabs([
             f"📁 PELANGGAN ({len(orders)})",
             f"🍳 DAPUR ({len(data.get('kitchen_summary', []))})",
@@ -421,7 +423,10 @@ with right_col:
                     paid_pill = '<span class="tag-pill tag-unpaid">✕ BELUM BAYAR</span>'
 
                 rush_pill = '<span class="tag-pill tag-rush">⚡ &lt; 2 MINGGU (+CAJ)</span>' if is_rush else ""
-                missing_html = f'<div class="alert-strip">⚠️ <strong>BELUM LENGKAP:</strong> {", ".join(missing)}</div>' if missing else ""
+                missing_html = (
+                    f'<div class="alert-strip">⚠️ <strong>BELUM LENGKAP:</strong> {", ".join(missing)}</div>'
+                    if missing else ""
+                )
                 receipt_html = (
                     f'<div class="receipt-strip">'
                     f'🧾 <strong>{matched_r.get("bank_atau_ewallet")} • {matched_r.get("jumlah_rm")}</strong> '
@@ -429,29 +434,24 @@ with right_col:
                     if matched_r else ""
                 )
 
-                st.markdown(f"""
-                <div class="{card_cls}">
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                        <span class="card-cust-name">{cust_name}</span>
-                        <div>{paid_pill} {rush_pill}</div>
-                    </div>
-                    <div style="font-size:1rem; font-weight:700; margin-bottom:8px;">
-                        {o.get('qty')}x {o.get('item')}
-                    </div>
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:0.85rem; border-top:1px solid #E5DFD0; padding-top:8px;">
-                        <div><span class="mono-label">TELEFON</span><br><strong>{o.get('phone') or 'Tiada'}</strong></div>
-                        <div><span class="mono-label">TARIKH & MASA</span><br><strong>{o.get('delivery_date') or '-'} ({o.get('delivery_time') or '-'})</strong></div>
-                    </div>
-                    <div style="font-size:0.85rem; margin-top:6px;">
-                        <span class="mono-label">LOKASI / ALAMAT</span><br>{o.get('address') or 'Tiada'}
-                    </div>
-                    <div style="font-size:0.84rem; color:#4A4842; margin-top:6px;">
-                        <span class="mono-label">NOTA DAPUR</span><br>{o.get('notes') or '-'}
-                    </div>
-                    {receipt_html}
-                    {missing_html}
-                </div>
-                """, unsafe_allow_html=True)
+                card_html = (
+                    f'<div class="{card_cls}">'
+                    f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">'
+                    f'<span class="card-cust-name">{cust_name}</span>'
+                    f'<div>{paid_pill} {rush_pill}</div>'
+                    f'</div>'
+                    f'<div style="font-size:1rem; font-weight:700; margin-bottom:8px;">{o.get("qty")}x {o.get("item")}</div>'
+                    f'<div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:0.85rem; border-top:1px solid #E5DFD0; padding-top:8px;">'
+                    f'<div><span class="mono-label">TELEFON</span><br><strong>{o.get("phone") or "Tiada"}</strong></div>'
+                    f'<div><span class="mono-label">TARIKH & MASA</span><br><strong>{o.get("delivery_date") or "-"} ({o.get("delivery_time") or "-"})</strong></div>'
+                    f'</div>'
+                    f'<div style="font-size:0.85rem; margin-top:6px;"><span class="mono-label">LOKASI / ALAMAT</span><br>{o.get("address") or "Tiada"}</div>'
+                    f'<div style="font-size:0.84rem; color:#4A4842; margin-top:6px;"><span class="mono-label">NOTA DAPUR</span><br>{o.get("notes") or "-"}</div>'
+                    f'{receipt_html}'
+                    f'{missing_html}'
+                    f'</div>'
+                )
+                st.markdown(card_html, unsafe_allow_html=True)
 
         with t_kitchen:
             st.markdown('<div class="mono-sub" style="margin-bottom:8px;">SENARAI PENYEDIAAN BAHAN & KUANTITI</div>', unsafe_allow_html=True)
