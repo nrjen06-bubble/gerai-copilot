@@ -6,9 +6,7 @@ from datetime import datetime, timezone, timedelta
 import streamlit as st
 from openai import OpenAI
 
-
 DEFAULT_ILMU_URL = "https://api.ilmu.ai/v1"
-
 MYT = timezone(timedelta(hours=8))
 
 NOISE_PATTERNS = (
@@ -45,7 +43,7 @@ def _clean_lines(chat_text: str) -> list:
     return cleaned
 
 
-def _split_into_chunks(lines: list, lines_per_chunk: int = 90, overlap: int = 8) -> list:
+def _split_into_chunks(lines: list, lines_per_chunk: int = 110, overlap: int = 10) -> list:
     if len(lines) <= lines_per_chunk:
         return ["\n".join(lines)]
     chunks = []
@@ -61,24 +59,28 @@ def _parse_single_chunk(api_key: str, base_url: str, chunk_text: str, today_str:
     client = OpenAI(
         api_key=api_key,
         base_url=base_url,
-        timeout=35.0,
+        timeout=40.0,
         max_retries=2,
     )
 
     system_prompt = f"""Anda pembantu dapur "Wo Kecik" (Aunty Azlina). Hari ini: {today_str}.
-Ekstrak SEMUA tempahan makanan daripada petikan chat WhatsApp berikut ke dalam JSON sah sahaja (tanpa markdown).
+Baca KESELURUHAN perbualan WhatsApp di bawah dengan teliti dan ekstrak SETIAP pelanggan & tempahan secara berasingan ke dalam JSON sah sahaja (tanpa markdown).
 
-Peraturan SOP Aunty Azlina:
-1. Tanpa bayaran/resit = paid: false.
-2. 5 butiran wajib: customer, phone, address, delivery_date, delivery_time. Senaraikan yang tiada dalam missing_info.
-3. Jika tarikh penghantaran < 14 hari dari hari ini ({today_str}), set short_notice: true.
-4. Sediakan balasan WhatsApp ringkas & mesra dalam Bahasa Melayu untuk setiap pelanggan dalam whatsapp_reply.
+Peraturan Penting (Jangan Terlepas Mana-Mana Pelanggan):
+1. JANGAN gabungkan dua pelanggan berbeza dan JANGAN abaikan pelanggan walaupun maklumat belum lengkap atau belum bayar. Setiap pelanggan/tempahan mesti ada objek sendiri dalam "orders".
+2. Status ("active" vs "completed"):
+   - Set "status": "completed" HANYA JIKA chat jelas menyatakan makanan sudah dihantar, sudah diambil, atau majlis sudah selesai pada masa lalu (contoh: "dah sampai", "terima kasih sedap", "dah pickup semalam").
+   - Set "status": "active" untuk SEMUA tempahan akan datang, baru ditanya, belum bayar, atau belum lengkap maklumat.
+3. Bayaran: Tanpa bukti/pengesahan bayaran = "paid": false.
+4. 5 butiran wajib: customer, phone, address, delivery_date, delivery_time. Senaraikan yang tiada dalam "missing_info".
+5. Jika tarikh penghantaran < 14 hari dari hari ini ({today_str}), set "short_notice": true.
+6. Sediakan draf balasan WhatsApp mesra dalam Bahasa Melayu untuk setiap pelanggan aktif dalam "whatsapp_reply".
 
 Format JSON tepat:
 {{
   "orders": [
     {{
-      "customer": "Nama",
+      "customer": "Nama Pelanggan",
       "phone": "01x-xxxxxxx atau Tiada",
       "item": "Nama Menu",
       "qty": 1,
@@ -93,14 +95,14 @@ Format JSON tepat:
     }}
   ],
   "whatsapp_reply": {{
-    "Nama": "Mesej balasan ringkas"
+    "Nama Pelanggan": "Mesej balasan ringkas"
   }}
 }}"""
 
     response = client.chat.completions.create(
         model="ilmu-glm-5.3",
         temperature=0.1,
-        max_tokens=1500,
+        max_tokens=3000,
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": chunk_text},
@@ -125,7 +127,7 @@ Format JSON tepat:
 @st.cache_data(ttl=600, show_spinner=False)
 def _cached_parallel_parse(_api_key: str, base_url: str, full_cleaned_text: str, today_str: str) -> dict:
     lines = full_cleaned_text.splitlines()
-    chunks = _split_into_chunks(lines, lines_per_chunk=90, overlap=8)
+    chunks = _split_into_chunks(lines, lines_per_chunk=110, overlap=10)
 
     if len(chunks) == 1:
         return _parse_single_chunk(_api_key, base_url, chunks[0], today_str)

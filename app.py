@@ -23,6 +23,14 @@ def now_myt() -> str:
     return datetime.now(MYT).strftime("%d/%m/%Y, %I:%M %p")
 
 
+def order_signature(order: dict) -> str:
+    """Normalized signature to prevent deleted or duplicate orders from reappearing."""
+    c = str(order.get("customer") or "").strip().lower()
+    i = str(order.get("item") or "").strip().lower()
+    d = str(order.get("delivery_date") or "").strip().lower()
+    return f"{c}|{i}|{d}"
+
+
 def compute_missing_fields(order: dict) -> list:
     missing = []
     checks = [
@@ -64,10 +72,15 @@ def load_db():
         try:
             with open(DB_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                return data.get("active", []), data.get("archived", []), data.get("replies", {})
+                return (
+                    data.get("active", []),
+                    data.get("archived", []),
+                    data.get("replies", {}),
+                    set(data.get("deleted_signatures", [])),
+                )
         except Exception:
             pass
-    return [], [], {}
+    return [], [], {}, set()
 
 
 def save_db():
@@ -79,6 +92,7 @@ def save_db():
                     "active": st.session_state.get("active_orders", []),
                     "archived": st.session_state.get("archived_orders", []),
                     "replies": synced_replies,
+                    "deleted_signatures": list(st.session_state.get("deleted_signatures", set())),
                 },
                 f,
                 ensure_ascii=False,
@@ -143,23 +157,19 @@ def get_food_cartoon_svg(item_name: str) -> str:
 
 
 def get_finance_working_html(stage_text: str) -> str:
-    """Animated cartoon scene of a finance character crunching numbers & checking receipts."""
     return (
         '<div class="anim-banner finance-anim">'
         '<svg width="88" height="76" viewBox="0 0 110 90" fill="none" xmlns="http://www.w3.org/2000/svg">'
-        # Floating RM Coin 1
         '<g class="coin-float-1">'
         '<circle cx="20" cy="22" r="11" fill="#FACC15" stroke="#2B1E16" stroke-width="2.2"/>'
         '<text x="12" y="26" font-family="Space Mono, monospace" font-size="9" font-weight="bold" fill="#2B1E16">RM</text>'
         '</g>'
-        # Floating Receipt Paper
         '<g class="paper-float">'
         '<rect x="80" y="10" width="20" height="25" rx="3" fill="#FFFFFF" stroke="#2B1E16" stroke-width="2"/>'
         '<line x1="84" y1="16" x2="96" y2="16" stroke="#16A34A" stroke-width="2"/>'
         '<line x1="84" y1="21" x2="94" y2="21" stroke="#64748B" stroke-width="1.8"/>'
         '<line x1="84" y1="26" x2="96" y2="26" stroke="#64748B" stroke-width="1.8"/>'
         '</g>'
-        # Character Head & Glasses
         '<g class="char-bob">'
         '<circle cx="55" cy="34" r="15" fill="#FDE68A" stroke="#2B1E16" stroke-width="2.4"/>'
         '<path d="M40 30C40 20 70 20 70 30" fill="#2B1E16"/>'
@@ -169,7 +179,6 @@ def get_finance_working_html(stage_text: str) -> str:
         '<circle cx="48.5" cy="33.5" r="1.5" fill="#2B1E16"/><circle cx="61.5" cy="33.5" r="1.5" fill="#2B1E16"/>'
         '<path d="M51 41Q55 44 59 41" stroke="#2B1E16" stroke-width="2" stroke-linecap="round"/>'
         '</g>'
-        # Desk + Laptop + Calculator
         '<rect x="14" y="66" width="82" height="8" rx="4" fill="#D97706" stroke="#2B1E16" stroke-width="2.2"/>'
         '<rect x="35" y="49" width="28" height="17" rx="3" fill="#38BDF8" stroke="#2B1E16" stroke-width="2.2"/>'
         '<circle cx="49" cy="57" r="3" fill="#FFFFFF"/>'
@@ -188,14 +197,11 @@ def get_finance_working_html(stage_text: str) -> str:
 
 
 def get_chef_completed_html(customer_name: str, item_name: str) -> str:
-    """Animated cartoon scene of a happy chef lifting a cloche lid as dish finishes cooking."""
     return (
         '<div class="anim-banner chef-anim">'
         '<svg width="92" height="78" viewBox="0 0 115 92" fill="none" xmlns="http://www.w3.org/2000/svg">'
-        # Sparkle Stars
         '<text x="12" y="24" font-size="14" class="sparkle-star">✨</text>'
         '<text x="90" y="22" font-size="14" class="sparkle-star">⭐</text>'
-        # Smiling Chef
         '<g class="char-bob">'
         '<path d="M23 26C19 26 18 21 21 19C22 14 29 13 33 16C36 12 43 13 45 17C49 15 54 18 53 22C55 25 53 28 50 28H23V26Z" fill="#FFFFFF" stroke="#2B1E16" stroke-width="2.2"/>'
         '<circle cx="37" cy="39" r="13" fill="#FDE68A" stroke="#2B1E16" stroke-width="2.3"/>'
@@ -204,10 +210,8 @@ def get_chef_completed_html(customer_name: str, item_name: str) -> str:
         '<circle cx="29" cy="41" r="2" fill="#FB7185"/><circle cx="45" cy="41" r="2" fill="#FB7185"/>'
         '<path d="M22 68C22 57 52 57 52 68" fill="#FFFFFF" stroke="#2B1E16" stroke-width="2.3"/>'
         '</g>'
-        # Rising Steam
         '<path d="M74 44C72 39 76 36 74 31" stroke="#F97316" stroke-width="2.2" stroke-linecap="round" class="steam-rise"/>'
         '<path d="M84 42C82 37 86 34 84 29" stroke="#F97316" stroke-width="2.2" stroke-linecap="round" class="steam-rise"/>'
-        # Platter + Lifting Cloche Dome
         '<ellipse cx="80" cy="67" rx="24" ry="6" fill="#FBBF24" stroke="#2B1E16" stroke-width="2.3"/>'
         '<circle cx="80" cy="61" r="8" fill="#EF4444" stroke="#2B1E16" stroke-width="2"/>'
         '<g class="cloche-lift">'
@@ -235,11 +239,15 @@ st.set_page_config(
 )
 
 if "active_orders" not in st.session_state:
-    act, arc, rep = load_db()
+    act, arc, rep, del_sigs = load_db()
     st.session_state["active_orders"] = act
     st.session_state["archived_orders"] = arc
     st.session_state["whatsapp_replies"] = rep
+    st.session_state["deleted_signatures"] = del_sigs
     sync_active_replies()
+
+if "current_tab" not in st.session_state:
+    st.session_state["current_tab"] = "orders"
 
 st.markdown("""
 <style>
@@ -261,7 +269,6 @@ st.markdown("""
         max-width: 1180px;
     }
 
-    /* Interactive Cartoon Animations */
     @keyframes bobFloat {
         0%, 100% { transform: translateY(0px); }
         50% { transform: translateY(-4px); }
@@ -304,12 +311,8 @@ st.markdown("""
         box-shadow: 4px 4px 0px #2B1E16;
         animation: popInBanner 0.35s ease-out;
     }
-    .finance-anim {
-        background: linear-gradient(135deg, #DBEAFE 0%, #EFF6FF 100%);
-    }
-    .chef-anim {
-        background: linear-gradient(135deg, #DCFCE7 0%, #FEF9C3 100%);
-    }
+    .finance-anim { background: linear-gradient(135deg, #DBEAFE 0%, #EFF6FF 100%); }
+    .chef-anim { background: linear-gradient(135deg, #DCFCE7 0%, #FEF9C3 100%); }
 
     .kitchen-bunting {
         background: #FFE8D6;
@@ -367,7 +370,7 @@ st.markdown("""
         border: 3.5px solid #C88A55;
         border-radius: 22px;
         padding: 1.25rem 1.5rem;
-        margin-bottom: 1.15rem;
+        margin-bottom: 1rem;
         box-shadow: 4px 4px 0px #2B1E16;
     }
     .chalkboard-top {
@@ -399,34 +402,16 @@ st.markdown("""
         text-decoration: underline wavy #FBBF24;
     }
 
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 6px;
-        background: transparent;
-        border-bottom: 3px solid #2B1E16;
-        padding-bottom: 0;
-    }
-    .stTabs [data-baseweb="tab"] {
-        font-family: 'Fredoka', sans-serif;
-        font-size: 0.92rem;
+    .gallery-toolbar {
+        background: #EDE9FE;
         border: 2.5px solid #2B1E16;
-        border-bottom: none;
-        border-radius: 16px 16px 0 0;
-        padding: 0.5rem 1rem;
-        background-color: #FDE68A;
-        color: #2B1E16;
-    }
-    .stTabs [data-baseweb="tab"]:nth-child(2) {
-        background-color: #FBCFE8;
-    }
-    .stTabs [data-baseweb="tab"]:nth-child(3) {
-        background-color: #BAE6FD;
-    }
-    .stTabs [data-baseweb="tab"]:nth-child(4) {
-        background-color: #DDD6FE;
-    }
-    .stTabs [aria-selected="true"] {
-        background-color: #FFFDF7 !important;
-        transform: translateY(2px);
+        border-radius: 16px;
+        padding: 0.65rem 1rem;
+        margin-bottom: 0.85rem;
+        box-shadow: 3px 3px 0px #2B1E16;
+        font-family: 'Space Mono', monospace;
+        font-size: 0.78rem;
+        color: #3B0764;
     }
 
     .recipe-card {
@@ -444,6 +429,11 @@ st.markdown("""
     .recipe-card.archived {
         background: #F5F5F4;
         box-shadow: 4px 4px 0px #78716C;
+    }
+    .recipe-card.selected-del {
+        background: #FEF2F2;
+        border-color: #DC2626;
+        box-shadow: 4px 4px 0px #DC2626;
     }
     .card-cust-name {
         font-family: 'Fredoka', sans-serif;
@@ -564,7 +554,7 @@ st.markdown("""
         border: 2.5px solid #2B1E16 !important;
         border-radius: 14px !important;
         font-family: 'Fredoka', sans-serif !important;
-        font-size: 0.95rem !important;
+        font-size: 0.92rem !important;
         box-shadow: 3px 3px 0px #2B1E16 !important;
         transition: transform 0.08s ease;
     }
@@ -583,7 +573,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Whimsical Masthead with Cute Smiling Wok Chef Cartoon SVG
+# Whimsical Masthead
 st.markdown(
     '<div class="kitchen-masthead">'
     '<div style="display:flex; align-items:center; gap:14px;">'
@@ -668,7 +658,6 @@ if run_btn:
     elif not chat_input.strip():
         st.warning("Sila muat naik fail .txt, tampal mesej WhatsApp, atau klik DEMO AUNTY terlebih dahulu.")
     else:
-        # Finance worker cartoon animation while uploading/parsing chat and bank receipts
         finance_slot = right_col.empty()
         finance_slot.markdown(
             get_finance_working_html("Mengira kuantiti tempahan & menyemak rekod pelanggan..."),
@@ -692,8 +681,20 @@ if run_btn:
 
         finance_slot.empty()
 
+        existing_sigs = {
+            order_signature(x)
+            for x in (st.session_state["active_orders"] + st.session_state["archived_orders"])
+        }
+        deleted_sigs = st.session_state.get("deleted_signatures", set())
+
         ts = now_myt()
+        added_count = 0
         for o in new_orders:
+            sig = order_signature(o)
+            # Skip if user previously deleted this order permanently OR it already exists
+            if sig in deleted_sigs or sig in existing_sigs:
+                continue
+
             cust_name = (o.get("customer") or "Pelanggan").strip()
 
             matched_reply = ""
@@ -738,11 +739,17 @@ if run_btn:
             else:
                 st.session_state["active_orders"].insert(0, o)
 
+            existing_sigs.add(sig)
+            added_count += 1
+
+        st.session_state["current_tab"] = "orders"
         save_db()
-        st.toast(f"🍱 {len(new_orders)} pesanan berjaya masuk ke buku dapur!", icon="🍳")
+        if added_count:
+            st.toast(f"🍱 {added_count} pesanan baharu masuk ke buku dapur!", icon="🍳")
+        else:
+            st.toast("ℹ️ Semua rekod dalam chat ini sudah sedia ada atau telah dipadam sebelum ini.", icon="📋")
 
 with right_col:
-    # Show celebratory Chef Finishing Cooking animation right after marking an order completed
     chef_celebration = st.session_state.pop("chef_celebration", None)
     if chef_celebration:
         st.markdown(
@@ -774,14 +781,46 @@ with right_col:
         unsafe_allow_html=True,
     )
 
-    t_orders, t_kitchen, t_replies, t_archive = st.tabs([
-        f"🍱 PESANAN ({len(active_orders)})",
-        "🍳 MEJA MASAK",
-        f"💬 WHATSAPP ({len(replies_dict)})",
-        f"✅ TEMPAHAN SELESAI ({len(archived_orders)})",
-    ])
+    # Stateful Folder Navigation Bar (stays on the exact folder across reruns!)
+    nav1, nav2, nav3, nav4 = st.columns(4)
+    cur = st.session_state["current_tab"]
+    with nav1:
+        if st.button(
+            f"🍱 PESANAN ({len(active_orders)})",
+            type="primary" if cur == "orders" else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state["current_tab"] = "orders"
+            st.rerun()
+    with nav2:
+        if st.button(
+            "🍳 MEJA MASAK",
+            type="primary" if cur == "kitchen" else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state["current_tab"] = "kitchen"
+            st.rerun()
+    with nav3:
+        if st.button(
+            f"💬 WHATSAPP ({len(replies_dict)})",
+            type="primary" if cur == "replies" else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state["current_tab"] = "replies"
+            st.rerun()
+    with nav4:
+        if st.button(
+            f"✅ SELESAI ({len(archived_orders)})",
+            type="primary" if cur == "archive" else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state["current_tab"] = "archive"
+            st.rerun()
 
-    with t_orders:
+    st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+
+    # VIEW 1: ACTIVE ORDERS
+    if cur == "orders":
         if not active_orders:
             with st.container(border=True):
                 st.markdown("👈 Dapur masih lengang! Klik **📂 DEMO AUNTY** atau tampal mesej tempahan di sebelah kiri.")
@@ -867,6 +906,7 @@ with right_col:
                         st.rerun()
                 with b_del:
                     if st.button("🗑️ Padam", key=f"del_{oid}", use_container_width=True):
+                        st.session_state["deleted_signatures"].add(order_signature(o))
                         st.session_state["active_orders"].pop(idx)
                         save_db()
                         st.rerun()
@@ -911,7 +951,8 @@ with right_col:
 
                 st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
 
-    with t_kitchen:
+    # VIEW 2: KITCHEN PREP TABLE
+    elif cur == "kitchen":
         st.markdown('<div class="mono-sub" style="margin-bottom:8px;">SENARAI BAHAN & HIDANGAN DI ATAS MEJA MASAK</div>', unsafe_allow_html=True)
         if not active_orders:
             st.info("Tiada pesanan aktif untuk dimasak.")
@@ -930,7 +971,8 @@ with right_col:
             ]
             st.dataframe(pd.DataFrame(kitchen_rows), use_container_width=True, hide_index=True)
 
-    with t_replies:
+    # VIEW 3: WHATSAPP REPLIES
+    elif cur == "replies":
         st.markdown('<div class="mono-sub" style="margin-bottom:8px;">KLIK IKON COPY UNTUK TERUS HANTAR KE WHATSAPP (PESANAN AKTIF SAHAJA)</div>', unsafe_allow_html=True)
         if not replies_dict:
             st.info("Tiada draf balasan WhatsApp untuk pesanan aktif.")
@@ -941,12 +983,66 @@ with right_col:
                 st.markdown(f'<div class="bubble-header" style="background:{bg};">💬 {customer}</div>', unsafe_allow_html=True)
                 st.code(reply_text, language="text")
 
-    with t_archive:
-        st.markdown('<div class="mono-sub" style="margin-bottom:8px;">REKOD TEMPAHAN SELESAI & GARIS MASA PELANGGAN</div>', unsafe_allow_html=True)
+    # VIEW 4: PHOTO-GALLERY STYLE ARCHIVE (MULTI-SELECT DELETE + STAY ON PAGE UNTIL FINISH)
+    elif cur == "archive":
+        st.markdown(
+            '<div class="gallery-toolbar">'
+            '🖼️ <strong>MOD GALERI REKOD SELESAI:</strong> Tandakan kotak pilihan untuk padam banyak rekod serentak '
+            'atau padam satu per satu. Anda kekal di halaman ini sehingga klik <strong>Selesai Kemaskini</strong>.'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+
+        # Top Gallery Action Bar
+        g1, g2, g3 = st.columns([1.2, 1.4, 1.2])
+        with g1:
+            if st.button("✅ Selesai & Kembali", type="primary", use_container_width=True):
+                st.session_state["current_tab"] = "orders"
+                st.rerun()
+        with g2:
+            if archived_orders:
+                all_selected = all(
+                    st.session_state.get(f"sel_arc_{a.get('id', i)}", False)
+                    for i, a in enumerate(archived_orders)
+                )
+                toggle_label = "☑️ Nyahpilih Semua" if all_selected else "☑️ Pilih Semua"
+                if st.button(toggle_label, use_container_width=True):
+                    new_val = not all_selected
+                    for i, a in enumerate(archived_orders):
+                        st.session_state[f"sel_arc_{a.get('id', i)}"] = new_val
+                    st.rerun()
+        with g3:
+            if st.session_state.get("deleted_signatures"):
+                if st.button("🔄 Benarkan Import Semula", use_container_width=True, help="Reset senarai rekod yang pernah dipadam supaya boleh diimport semula."):
+                    st.session_state["deleted_signatures"] = set()
+                    save_db()
+                    st.toast("Senarai sekatan rekod dipadam telah direset.", icon="🔄")
+                    st.rerun()
+
         if not archived_orders:
             with st.container(border=True):
-                st.info("Belum ada tempahan selesai. Klik **✅ Tandakan Tempahan Selesai** pada mana-mana kad pelanggan aktif apabila penghantaran selesai.")
+                st.info("Tiada rekod dalam Tempahan Selesai. Klik **✅ Selesai & Kembali** untuk pulang ke senarai pesanan aktif.")
         else:
+            # Count currently checked items
+            selected_indices = [
+                i for i, a in enumerate(archived_orders)
+                if st.session_state.get(f"sel_arc_{a.get('id', i)}", False)
+            ]
+
+            if selected_indices:
+                if st.button(
+                    f"🗑️ Padam {len(selected_indices)} Rekod Dipilih Secara Kekal",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    for idx_to_del in sorted(selected_indices, reverse=True):
+                        item_del = archived_orders.pop(idx_to_del)
+                        st.session_state["deleted_signatures"].add(order_signature(item_del))
+                        st.session_state.pop(f"sel_arc_{item_del.get('id', idx_to_del)}", None)
+                    save_db()
+                    st.toast(f"🗑️ {len(selected_indices)} rekod selesai telah dipadam kekal.", icon="✅")
+                    st.rerun()
+
             export_rows = []
             for a in archived_orders:
                 export_rows.append({
@@ -972,12 +1068,18 @@ with right_col:
 
             for a_idx, a in enumerate(archived_orders):
                 a_id = a.get("id", f"arc_{a_idx}")
+                is_checked = st.checkbox(
+                    f"Pilih rekod #{a_idx + 1} — {a.get('customer')} ({a.get('qty')}x {a.get('item')})",
+                    key=f"sel_arc_{a_id}",
+                )
+
                 timeline_items = a.get("timeline") or [f"✅ Selesai: {a.get('completed_at', '-')}"]
                 timeline_html = "<br>".join(timeline_items)
                 food_svg = get_food_cartoon_svg(a.get("item") or "Menu")
+                card_style_cls = "recipe-card selected-del" if is_checked else "recipe-card archived"
 
                 arc_html = (
-                    f'<div class="recipe-card archived">'
+                    f'<div class="{card_style_cls}">'
                     f'<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">'
                     f'<div style="flex:1;">'
                     f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">'
@@ -1006,11 +1108,14 @@ with right_col:
                         a.setdefault("timeline", []).append(f"↩️ Dipulihkan ke senarai aktif: {now_myt()}")
                         st.session_state["active_orders"].insert(0, a)
                         st.session_state["archived_orders"].pop(a_idx)
+                        st.session_state.pop(f"sel_arc_{a_id}", None)
                         save_db()
                         st.rerun()
                 with d_col:
                     if st.button("🗑️ Padam Kekal", key=f"perm_del_{a_id}", use_container_width=True):
+                        st.session_state["deleted_signatures"].add(order_signature(a))
                         st.session_state["archived_orders"].pop(a_idx)
+                        st.session_state.pop(f"sel_arc_{a_id}", None)
                         save_db()
                         st.rerun()
 
