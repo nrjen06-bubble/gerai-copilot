@@ -30,7 +30,7 @@ def _get_base_url() -> str:
     )
 
 
-def _clean_lines(chat_text: str) -> list:
+def _clean_text(chat_text: str) -> str:
     cleaned = []
     for raw_line in chat_text.splitlines():
         line = raw_line.strip()
@@ -40,41 +40,59 @@ def _clean_lines(chat_text: str) -> list:
             continue
         line = re.sub(r"[\u200e\u200f\u202a-\u202e]", "", line)
         cleaned.append(line)
-    return cleaned
+    return "\n".join(cleaned)
 
 
-def _split_into_chunks(lines: list, lines_per_chunk: int = 110, overlap: int = 10) -> list:
-    if len(lines) <= lines_per_chunk:
-        return ["\n".join(lines)]
+def _split_chat_sections(cleaned_text: str) -> list:
+    """Splits by '=== FULL CHAT:' customer blocks if present, otherwise smart line windows for any chat."""
+    if "=== FULL CHAT:" in cleaned_text:
+        parts = re.split(r"(?==== FULL CHAT:)", cleaned_text)
+        sections = [p.strip() for p in parts if p.strip()]
+        grouped = []
+        for i in range(0, len(sections), 2):
+            grouped.append("\n\n".join(sections[i : i + 2]))
+        return grouped
+
+    lines = cleaned_text.splitlines()
+    if len(lines) <= 130:
+        return [cleaned_text]
+
     chunks = []
-    step = max(1, lines_per_chunk - overlap)
+    step = 115
     for i in range(0, len(lines), step):
-        chunk_lines = lines[i : i + lines_per_chunk]
-        if chunk_lines:
-            chunks.append("\n".join(chunk_lines))
+        chunk = "\n".join(lines[i : i + 130])
+        if chunk.strip():
+            chunks.append(chunk)
     return chunks
 
 
-def _parse_single_chunk(api_key: str, base_url: str, chunk_text: str, today_str: str) -> dict:
+def _parse_section(api_key: str, base_url: str, section_text: str, today_str: str) -> dict:
     client = OpenAI(
         api_key=api_key,
         base_url=base_url,
-        timeout=40.0,
+        timeout=45.0,
         max_retries=2,
     )
 
-    system_prompt = f"""Anda pembantu dapur "Wo Kecik" (Aunty Azlina). Hari ini: {today_str}.
-Baca KESELURUHAN perbualan WhatsApp di bawah dengan teliti dan ekstrak SETIAP pelanggan & tempahan secara berasingan ke dalam JSON sah sahaja (tanpa markdown).
+    system_prompt = f"""Anda pembantu pintar dapur "Wo Kecik" (Aunty Azlina). Hari ini: {today_str}.
+Analisis KESELURUHAN perbualan WhatsApp berikut secara teliti dan ekstrak SETIAP pelanggan serta tempahan mereka ke dalam JSON sah sahaja (tanpa markdown).
 
-Peraturan Penting (Jangan Terlepas Mana-Mana Pelanggan):
-1. JANGAN gabungkan dua pelanggan berbeza dan JANGAN abaikan pelanggan walaupun maklumat belum lengkap atau belum bayar. Setiap pelanggan/tempahan mesti ada objek sendiri dalam "orders".
-2. Status ("active" vs "completed"):
-   - Set "status": "completed" HANYA JIKA chat jelas menyatakan makanan sudah dihantar, sudah diambil, atau majlis sudah selesai pada masa lalu (contoh: "dah sampai", "terima kasih sedap", "dah pickup semalam").
-   - Set "status": "active" untuk SEMUA tempahan akan datang, baru ditanya, belum bayar, atau belum lengkap maklumat.
-3. Bayaran: Tanpa bukti/pengesahan bayaran = "paid": false.
-4. 5 butiran wajib: customer, phone, address, delivery_date, delivery_time. Senaraikan yang tiada dalam "missing_info".
-5. Jika tarikh penghantaran < 14 hari dari hari ini ({today_str}), set "short_notice": true.
-6. Sediakan draf balasan WhatsApp mesra dalam Bahasa Melayu untuk setiap pelanggan aktif dalam "whatsapp_reply".
+Peraturan Automatik Untuk Mana-Mana Chat:
+1. EKSTRAK SEMUA PELANGGAN: Jangan gabungkan dua pelanggan berbeza dan jangan abaikan sesiapa walaupun maklumat belum lengkap atau belum bayar. Setiap pelanggan/tempahan mesti ada objek sendiri dalam "orders".
+2. PENENTUAN STATUS AUTOMATIK ("active" vs "completed"):
+   - Set "status": "completed" JIKA chat jelas menunjukkan makanan SUDAH diambil, SUDAH dihantar, atau transaksi selesai (contoh: "dh ambil", "dah pickup", "dah sampai", "sudah dihantar", "Zudin dah ambilkan", atau lafaz akad "saya beli ye" / "akak jual ya" selepas penyerahan).
+   - Set "status": "active" JIKA tempahan masih dalam proses, baru siap masak tetapi belum diambil ("semua dah siap" / "maybe pukul 12 datang"), penghantaran belum berlaku ("hantar kt sini kul 3"), belum bayar, atau masih bertanya slot.
+3. BAYARAN: Jika ada bukti resit (PDF/gambar) atau pengesahan bayaran diterima, set "paid": true. Jika tiada bukti bayaran, set "paid": false.
+4. 5 BUTIRAN WAJIB:
+   - "customer": Nama pelanggan
+   - "phone": Nombor telefon atau "Tiada"
+   - "address": Alamat penghantaran penuh, atau "Pickup rumah aunty" jika pelanggan datang ambil sendiri, atau "Tiada" jika belum dinyatakan
+   - "delivery_date": Tarikh penghantaran/pickup atau "Tiada"
+   - "delivery_time": Masa penghantaran/pickup atau "Tiada"
+   Senaraikan mana-mana daripada 5 butiran ini yang bernilai "Tiada" ke dalam "missing_info".
+5. NOTA DAPUR ("notes"): Masukkan jumlah harga (RM), permintaan khas (contoh: tak nak petai, tak nak taugeh, asing plastik, extra buah), dan nama fail resit.
+6. NOTIS SINGKAT ("short_notice"): Set true jika tempahan dibuat kurang daripada 14 hari sebelum tarikh acara/penghantaran.
+7. BALASAN WHATSAPP ("whatsapp_reply"): Sediakan draf balasan WhatsApp mesra dalam Bahasa Melayu untuk setiap pelanggan yang berstatus "active".
 
 Format JSON tepat:
 {{
@@ -86,8 +104,8 @@ Format JSON tepat:
       "qty": 1,
       "delivery_date": "Tarikh atau Tiada",
       "delivery_time": "Masa atau Tiada",
-      "address": "Alamat penuh atau Tiada",
-      "notes": "Nota ringkas atau -",
+      "address": "Alamat penuh / Pickup atau Tiada",
+      "notes": "Harga RM, permintaan khas & rujukan resit",
       "paid": false,
       "short_notice": false,
       "status": "active",
@@ -105,7 +123,7 @@ Format JSON tepat:
         max_tokens=3000,
         messages=[
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": chunk_text},
+            {"role": "user", "content": section_text},
         ],
     )
 
@@ -125,32 +143,29 @@ Format JSON tepat:
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def _cached_parallel_parse(_api_key: str, base_url: str, full_cleaned_text: str, today_str: str) -> dict:
-    lines = full_cleaned_text.splitlines()
-    chunks = _split_into_chunks(lines, lines_per_chunk=110, overlap=10)
+def _cached_parallel_parse(_api_key: str, base_url: str, cleaned_text: str, today_str: str) -> dict:
+    sections = _split_chat_sections(cleaned_text)
 
-    if len(chunks) == 1:
-        return _parse_single_chunk(_api_key, base_url, chunks[0], today_str)
+    if len(sections) == 1:
+        return _parse_section(_api_key, base_url, sections[0], today_str)
 
     merged_orders = []
     merged_replies = {}
-    seen_keys = set()
+    seen_orders = set()
 
-    with ThreadPoolExecutor(max_workers=min(3, len(chunks))) as executor:
+    with ThreadPoolExecutor(max_workers=min(3, len(sections))) as executor:
         futures = [
-            executor.submit(_parse_single_chunk, _api_key, base_url, c, today_str)
-            for c in chunks
+            executor.submit(_parse_section, _api_key, base_url, sec, today_str)
+            for sec in sections
         ]
         for fut in futures:
             res = fut.result()
             for o in res.get("orders", []):
-                dedup_key = (
-                    str(o.get("customer") or "").strip().lower(),
-                    str(o.get("item") or "").strip().lower(),
-                    str(o.get("delivery_date") or "").strip().lower(),
-                )
-                if dedup_key not in seen_keys:
-                    seen_keys.add(dedup_key)
+                cust_key = str(o.get("customer") or "").strip().lower()
+                item_key = str(o.get("item") or "").strip().lower()
+                dedup = (cust_key, item_key)
+                if dedup not in seen_orders:
+                    seen_orders.add(dedup)
                     merged_orders.append(o)
             merged_replies.update(res.get("whatsapp_reply", {}))
 
@@ -158,8 +173,8 @@ def _cached_parallel_parse(_api_key: str, base_url: str, full_cleaned_text: str,
 
 
 def parse_whatsapp_chat(api_key: str, chat_text: str) -> dict:
-    lines = _clean_lines(chat_text)
-    if not lines:
+    cleaned = _clean_text(chat_text)
+    if not cleaned:
         return {"orders": [], "whatsapp_reply": {}}
     today_str = datetime.now(MYT).strftime("%d %B %Y")
-    return _cached_parallel_parse(api_key, _get_base_url(), "\n".join(lines), today_str)
+    return _cached_parallel_parse(api_key, _get_base_url(), cleaned, today_str)

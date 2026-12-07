@@ -24,11 +24,10 @@ def now_myt() -> str:
 
 
 def order_signature(order: dict) -> str:
-    """Normalized signature to prevent deleted or duplicate orders from reappearing."""
+    """Normalized signature so permanently deleted items never reappear on re-upload."""
     c = str(order.get("customer") or "").strip().lower()
     i = str(order.get("item") or "").strip().lower()
-    d = str(order.get("delivery_date") or "").strip().lower()
-    return f"{c}|{i}|{d}"
+    return f"{c}|{i}"
 
 
 def compute_missing_fields(order: dict) -> list:
@@ -132,6 +131,17 @@ def get_food_cartoon_svg(item_name: str) -> str:
             '<path d="M30 36Q32 38 34 36" stroke="#2B1E16" stroke-width="1.8" stroke-linecap="round"/>'
             '</svg>'
         )
+    if any(k in name for k in ["udang", "sambal", "ikan", "sotong", "ketam", "lauk"]):
+        return (
+            '<svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            '<circle cx="32" cy="32" r="30" fill="#FEE2E2" stroke="#2B1E16" stroke-width="2.5"/>'
+            '<ellipse cx="32" cy="41" rx="20" ry="9" fill="#FFFFFF" stroke="#2B1E16" stroke-width="2.3"/>'
+            '<path d="M22 36C22 27 38 25 42 33C44 37 39 42 33 41C27 40 22 40 22 36Z" fill="#F97316" stroke="#2B1E16" stroke-width="2.3"/>'
+            '<path d="M42 33L48 29L46 36L42 33Z" fill="#EF4444" stroke="#2B1E16" stroke-width="1.8"/>'
+            '<circle cx="27" cy="34" r="1.6" fill="#2B1E16"/>'
+            '<path d="M28 37Q31 39 33 37" stroke="#2B1E16" stroke-width="1.8" stroke-linecap="round"/>'
+            '</svg>'
+        )
     if any(k in name for k in ["kuih", "karipap", "kek", "cake", "brownies", "puding", "tart", "manis"]):
         return (
             '<svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
@@ -224,7 +234,7 @@ def get_chef_completed_html(customer_name: str, item_name: str) -> str:
         f'👨‍🍳 Ding! Pesanan {customer_name} Siap Masak!'
         '</div>'
         f'<div style="font-family:\'Space Mono\',monospace; font-size:0.76rem; color:#166534; margin-top:2px;">'
-        f'Hidangan <strong>{item_name}</strong> telah dipindahkan ke tab Tempahan Selesai.'
+        f'Hidangan <strong>{item_name}</strong> telah dipindahkan ke Arkib Tempahan Selesai.'
         '</div>'
         '</div>'
         '</div>'
@@ -590,7 +600,7 @@ st.markdown(
     '</svg>'
     '<div>'
     '<h1 class="brand-title">wo kecik</h1>'
-    '<div class="mono-sub">KITCHEN JOURNAL • TEMPAHAN • SLIP BANK • TEMPAHAN SELESAI</div>'
+    '<div class="mono-sub">KITCHEN JOURNAL • PESANAN AKTIF • SLIP BANK • ARKIB SELESAI</div>'
     '</div>'
     '</div>'
     '<div style="background:#FFFBEB; border:2.5px solid #2B1E16; border-radius:18px; padding:0.55rem 1rem; font-family:\'Space Mono\',monospace; font-size:0.74rem; font-weight:700; text-align:center; box-shadow:3px 3px 0px #2B1E16;">'
@@ -660,7 +670,7 @@ if run_btn:
     else:
         finance_slot = right_col.empty()
         finance_slot.markdown(
-            get_finance_working_html("Mengira kuantiti tempahan & menyemak rekod pelanggan..."),
+            get_finance_working_html("Mengira kuantiti tempahan & mengasingkan aktif vs selesai..."),
             unsafe_allow_html=True,
         )
 
@@ -688,10 +698,10 @@ if run_btn:
         deleted_sigs = st.session_state.get("deleted_signatures", set())
 
         ts = now_myt()
-        added_count = 0
+        added_active = 0
+        added_done = 0
         for o in new_orders:
             sig = order_signature(o)
-            # Skip if user previously deleted this order permanently OR it already exists
             if sig in deleted_sigs or sig in existing_sigs:
                 continue
 
@@ -732,20 +742,22 @@ if run_btn:
 
             o["missing_info"] = compute_missing_fields(o)
 
-            if o.get("status") == "completed":
+            if str(o.get("status", "")).lower() == "completed":
                 o["completed_at"] = ts
-                o["timeline"].append(f"✅ Rekod lepas selesai: {ts}")
+                o["timeline"].append(f"✅ Dikesan selesai dalam chat & masuk Arkib: {ts}")
                 st.session_state["archived_orders"].insert(0, o)
+                added_done += 1
             else:
+                o["status"] = "active"
                 st.session_state["active_orders"].insert(0, o)
+                added_active += 1
 
             existing_sigs.add(sig)
-            added_count += 1
 
         st.session_state["current_tab"] = "orders"
         save_db()
-        if added_count:
-            st.toast(f"🍱 {added_count} pesanan baharu masuk ke buku dapur!", icon="🍳")
+        if added_active or added_done:
+            st.toast(f"🍱 {added_active} Aktif & {added_done} Selesai (Arkib) berjaya disusun!", icon="🍳")
         else:
             st.toast("ℹ️ Semua rekod dalam chat ini sudah sedia ada atau telah dipadam sebelum ini.", icon="📋")
 
@@ -770,7 +782,7 @@ with right_col:
         f'<div class="chalkboard-card">'
         f'<div class="chalkboard-top">'
         f'<span class="chalkboard-title">📋 Pesanan Dapur Hari Ini</span>'
-        f'<span class="chalkboard-badge">● {len(active_orders)} AKTIF • {len(archived_orders)} SELESAI</span>'
+        f'<span class="chalkboard-badge">● {len(active_orders)} AKTIF • {len(archived_orders)} ARKIB SELESAI</span>'
         f'</div>'
         f'<div class="chalkboard-text">'
         f'Terdapat <strong>{len(accepted_active)} pesanan sah dibayar 🍱</strong>, '
@@ -781,7 +793,7 @@ with right_col:
         unsafe_allow_html=True,
     )
 
-    # Stateful Folder Navigation Bar (stays on the exact folder across reruns!)
+    # Stateful Folder Navigation Bar (stays on selected folder across reruns)
     nav1, nav2, nav3, nav4 = st.columns(4)
     cur = st.session_state["current_tab"]
     with nav1:
@@ -810,7 +822,7 @@ with right_col:
             st.rerun()
     with nav4:
         if st.button(
-            f"✅ SELESAI ({len(archived_orders)})",
+            f"🗄️ ARKIB ({len(archived_orders)})",
             type="primary" if cur == "archive" else "secondary",
             use_container_width=True,
         ):
@@ -823,7 +835,7 @@ with right_col:
     if cur == "orders":
         if not active_orders:
             with st.container(border=True):
-                st.markdown("👈 Dapur masih lengang! Klik **📂 DEMO AUNTY** atau tampal mesej tempahan di sebelah kiri.")
+                st.markdown("👈 Tiada pesanan aktif sekarang. Klik **📂 DEMO AUNTY** atau tampal mesej WhatsApp di sebelah kiri.")
         else:
             for idx, o in enumerate(active_orders):
                 oid = o.get("id", str(idx))
@@ -891,11 +903,11 @@ with right_col:
 
                 b_done, b_del = st.columns([2.2, 1])
                 with b_done:
-                    if st.button("✅ Tandakan Tempahan Selesai", key=f"done_{oid}", use_container_width=True):
+                    if st.button("✅ Tandakan Selesai & Pindah ke Arkib", key=f"done_{oid}", use_container_width=True):
                         done_ts = now_myt()
                         o["status"] = "completed"
                         o["completed_at"] = done_ts
-                        o.setdefault("timeline", []).append(f"✅ Tempahan selesai: {done_ts}")
+                        o.setdefault("timeline", []).append(f"✅ Tempahan selesai & diarkibkan: {done_ts}")
                         st.session_state["archived_orders"].insert(0, o)
                         st.session_state["active_orders"].pop(idx)
                         st.session_state["chef_celebration"] = {
@@ -987,13 +999,12 @@ with right_col:
     elif cur == "archive":
         st.markdown(
             '<div class="gallery-toolbar">'
-            '🖼️ <strong>MOD GALERI REKOD SELESAI:</strong> Tandakan kotak pilihan untuk padam banyak rekod serentak '
-            'atau padam satu per satu. Anda kekal di halaman ini sehingga klik <strong>Selesai Kemaskini</strong>.'
+            '🖼️ <strong>ARKIB TEMPAHAN SELESAI:</strong> Tandakan kotak untuk padam banyak rekod serentak '
+            'atau padam satu per satu. Anda kekal di halaman Arkib sehingga klik <strong>✅ Selesai &amp; Kembali</strong>.'
             '</div>',
             unsafe_allow_html=True,
         )
 
-        # Top Gallery Action Bar
         g1, g2, g3 = st.columns([1.2, 1.4, 1.2])
         with g1:
             if st.button("✅ Selesai & Kembali", type="primary", use_container_width=True):
@@ -1021,9 +1032,8 @@ with right_col:
 
         if not archived_orders:
             with st.container(border=True):
-                st.info("Tiada rekod dalam Tempahan Selesai. Klik **✅ Selesai & Kembali** untuk pulang ke senarai pesanan aktif.")
+                st.info("Tiada rekod dalam Arkib Tempahan Selesai. Klik **✅ Selesai & Kembali** untuk pulang ke senarai pesanan aktif.")
         else:
-            # Count currently checked items
             selected_indices = [
                 i for i, a in enumerate(archived_orders)
                 if st.session_state.get(f"sel_arc_{a.get('id', i)}", False)
@@ -1040,7 +1050,7 @@ with right_col:
                         st.session_state["deleted_signatures"].add(order_signature(item_del))
                         st.session_state.pop(f"sel_arc_{item_del.get('id', idx_to_del)}", None)
                     save_db()
-                    st.toast(f"🗑️ {len(selected_indices)} rekod selesai telah dipadam kekal.", icon="✅")
+                    st.toast(f"🗑️ {len(selected_indices)} rekod arkib telah dipadam kekal.", icon="✅")
                     st.rerun()
 
             export_rows = []
@@ -1059,9 +1069,9 @@ with right_col:
                 })
             csv_data = pd.DataFrame(export_rows).to_csv(index=False).encode("utf-8-sig")
             st.download_button(
-                "📥 Muat Turun Rekod Tempahan Selesai (.CSV)",
+                "📥 Muat Turun Rekod Arkib (.CSV)",
                 data=csv_data,
-                file_name=f"tempahan_selesai_wokecik_{datetime.now(MYT).strftime('%Y%m%d')}.csv",
+                file_name=f"arkib_wokecik_{datetime.now(MYT).strftime('%Y%m%d')}.csv",
                 mime="text/csv",
                 use_container_width=True,
             )
@@ -1084,7 +1094,7 @@ with right_col:
                     f'<div style="flex:1;">'
                     f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">'
                     f'<span class="card-cust-name">{a.get("customer")}</span>'
-                    f'<span class="tag-pill tag-done">✅ SELESAI • {a.get("completed_at", "-")}</span>'
+                    f'<span class="tag-pill tag-done">🗄️ SELESAI • {a.get("completed_at", "-")}</span>'
                     f'</div>'
                     f'<div style="font-size:1rem; font-weight:800; margin-bottom:8px;">{a.get("qty")}x {a.get("item")}</div>'
                     f'</div>'
