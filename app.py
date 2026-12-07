@@ -39,6 +39,27 @@ def compute_missing_fields(order: dict) -> list:
     return missing
 
 
+def sync_active_replies():
+    """Keeps whatsapp_replies strictly synced with current active_orders only."""
+    active = st.session_state.get("active_orders", [])
+    legacy_replies = st.session_state.get("whatsapp_replies", {})
+    synced = {}
+    for o in active:
+        cust = (o.get("customer") or "Pelanggan").strip()
+        reply = (o.get("reply_text") or "").strip()
+        if not reply:
+            # Fallback match from legacy replies dict if migrating existing session
+            for k, v in legacy_replies.items():
+                if k.strip().lower() == cust.lower() or cust.lower() in k.strip().lower():
+                    reply = v
+                    o["reply_text"] = v
+                    break
+        if reply and cust not in synced:
+            synced[cust] = reply
+    st.session_state["whatsapp_replies"] = synced
+    return synced
+
+
 def load_db():
     if os.path.exists(DB_FILE):
         try:
@@ -51,13 +72,14 @@ def load_db():
 
 
 def save_db():
+    synced_replies = sync_active_replies()
     try:
         with open(DB_FILE, "w", encoding="utf-8") as f:
             json.dump(
                 {
                     "active": st.session_state.get("active_orders", []),
                     "archived": st.session_state.get("archived_orders", []),
-                    "replies": st.session_state.get("whatsapp_replies", {}),
+                    "replies": synced_replies,
                 },
                 f,
                 ensure_ascii=False,
@@ -133,6 +155,7 @@ if "active_orders" not in st.session_state:
     st.session_state["active_orders"] = act
     st.session_state["archived_orders"] = arc
     st.session_state["whatsapp_replies"] = rep
+    sync_active_replies()
 
 st.markdown("""
 <style>
@@ -527,6 +550,15 @@ if run_btn:
             ts = now_myt()
             for o in new_orders:
                 cust_name = (o.get("customer") or "Pelanggan").strip()
+
+                # Attach the customer's WhatsApp draft reply directly to this order object
+                matched_reply = ""
+                for rk, rv in new_replies.items():
+                    if rk.strip().lower() == cust_name.lower() or cust_name.lower() in rk.strip().lower() or rk.strip().lower() in cust_name.lower():
+                        matched_reply = rv
+                        break
+                o["reply_text"] = matched_reply
+
                 matched_r = next(
                     (
                         r for r in receipts_checked
@@ -562,14 +594,13 @@ if run_btn:
                 else:
                     st.session_state["active_orders"].insert(0, o)
 
-            st.session_state["whatsapp_replies"].update(new_replies)
             save_db()
             st.toast(f"🍱 {len(new_orders)} pesanan berjaya masuk ke buku dapur!", icon="🍳")
 
 with right_col:
     active_orders = st.session_state["active_orders"]
     archived_orders = st.session_state["archived_orders"]
-    replies_dict = st.session_state["whatsapp_replies"]
+    replies_dict = sync_active_replies()
 
     accepted_active = [o for o in active_orders if o.get("paid")]
     unpaid_orders = [o for o in active_orders if not o.get("paid")]
@@ -744,9 +775,9 @@ with right_col:
             st.dataframe(pd.DataFrame(kitchen_rows), use_container_width=True, hide_index=True)
 
     with t_replies:
-        st.markdown('<div class="mono-sub" style="margin-bottom:8px;">KLIK IKON COPY UNTUK TERUS HANTAR KE WHATSAPP</div>', unsafe_allow_html=True)
+        st.markdown('<div class="mono-sub" style="margin-bottom:8px;">KLIK IKON COPY UNTUK TERUS HANTAR KE WHATSAPP (PESANAN AKTIF SAHAJA)</div>', unsafe_allow_html=True)
         if not replies_dict:
-            st.info("Tiada draf balasan WhatsApp lagi.")
+            st.info("Tiada draf balasan WhatsApp untuk pesanan aktif.")
         else:
             bubble_colors = ["#FF8FA3", "#FDE047", "#FDBA74", "#7DD3FC", "#D8B4FE"]
             for idx, (customer, reply_text) in enumerate(replies_dict.items()):
