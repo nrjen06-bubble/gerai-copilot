@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import inspect
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 import streamlit as st
@@ -22,12 +23,27 @@ NOISE_PATTERNS = (
 )
 
 
+def _safe_secret(key: str) -> str:
+    try:
+        return st.secrets.get(key, "") or ""
+    except Exception:
+        return ""
+
+
 def _get_base_url() -> str:
-    return (
-        os.getenv("ILMU_BASE_URL")
-        or st.secrets.get("ILMU_BASE_URL", "")
-        or DEFAULT_ILMU_URL
-    )
+    url = os.getenv("ILMU_BASE_URL") or _safe_secret("ILMU_BASE_URL")
+    if url:
+        return url
+    # Auto-detect the working base_url already used in receipt_checker.py
+    try:
+        import receipt_checker
+        src = inspect.getsource(receipt_checker)
+        m = re.search(r'base_url\s*=\s*["\'](https?://[^"\']+)["\']', src)
+        if m:
+            return m.group(1)
+    except Exception:
+        pass
+    return DEFAULT_ILMU_URL
 
 
 def _clean_text(chat_text: str) -> str:
@@ -44,14 +60,10 @@ def _clean_text(chat_text: str) -> str:
 
 
 def _split_chat_sections(cleaned_text: str) -> list:
-    """Splits by '=== FULL CHAT:' customer blocks if present, otherwise smart line windows."""
+    """Splits 1 customer section per worker for fast parallel parsing."""
     if "=== FULL CHAT:" in cleaned_text:
         parts = re.split(r"(?==== FULL CHAT:)", cleaned_text)
-        sections = [p.strip() for p in parts if p.strip()]
-        grouped = []
-        for i in range(0, len(sections), 2):
-            grouped.append("\n\n".join(sections[i : i + 2]))
-        return grouped
+        return [p.strip() for p in parts if p.strip()]
 
     lines = cleaned_text.splitlines()
     if len(lines) <= 130:
@@ -70,8 +82,8 @@ def _parse_section(api_key: str, base_url: str, section_text: str, today_str: st
     client = OpenAI(
         api_key=api_key,
         base_url=base_url,
-        timeout=45.0,
-        max_retries=2,
+        timeout=15.0,
+        max_retries=1,
     )
 
     system_prompt = f"""Anda pembantu pintar dapur "Wo Kecik" (Aunty Azlina). Hari ini: {today_str}.
@@ -120,7 +132,7 @@ Format JSON tepat:
     response = client.chat.completions.create(
         model="ilmu-glm-5.3",
         temperature=0.1,
-        max_tokens=3000,
+        max_tokens=1800,
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": section_text},
@@ -153,7 +165,7 @@ def _cached_parallel_parse(_api_key: str, base_url: str, cleaned_text: str, toda
     merged_replies = {}
     seen_orders = set()
 
-    with ThreadPoolExecutor(max_workers=min(3, len(sections))) as executor:
+    with ThreadPoolExecutor(max_workers=min(5, len(sections))) as executor:
         futures = [
             executor.submit(_parse_section, _api_key, base_url, sec, today_str)
             for sec in sections
