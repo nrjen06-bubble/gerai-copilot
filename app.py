@@ -48,7 +48,6 @@ def sync_active_replies():
         cust = (o.get("customer") or "Pelanggan").strip()
         reply = (o.get("reply_text") or "").strip()
         if not reply:
-            # Fallback match from legacy replies dict if migrating existing session
             for k, v in legacy_replies.items():
                 if k.strip().lower() == cust.lower() or cust.lower() in k.strip().lower():
                     reply = v
@@ -143,6 +142,91 @@ def get_food_cartoon_svg(item_name: str) -> str:
     )
 
 
+def get_finance_working_html(stage_text: str) -> str:
+    """Animated cartoon scene of a finance character crunching numbers & checking receipts."""
+    return (
+        '<div class="anim-banner finance-anim">'
+        '<svg width="88" height="76" viewBox="0 0 110 90" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        # Floating RM Coin 1
+        '<g class="coin-float-1">'
+        '<circle cx="20" cy="22" r="11" fill="#FACC15" stroke="#2B1E16" stroke-width="2.2"/>'
+        '<text x="12" y="26" font-family="Space Mono, monospace" font-size="9" font-weight="bold" fill="#2B1E16">RM</text>'
+        '</g>'
+        # Floating Receipt Paper
+        '<g class="paper-float">'
+        '<rect x="80" y="10" width="20" height="25" rx="3" fill="#FFFFFF" stroke="#2B1E16" stroke-width="2"/>'
+        '<line x1="84" y1="16" x2="96" y2="16" stroke="#16A34A" stroke-width="2"/>'
+        '<line x1="84" y1="21" x2="94" y2="21" stroke="#64748B" stroke-width="1.8"/>'
+        '<line x1="84" y1="26" x2="96" y2="26" stroke="#64748B" stroke-width="1.8"/>'
+        '</g>'
+        # Character Head & Glasses
+        '<g class="char-bob">'
+        '<circle cx="55" cy="34" r="15" fill="#FDE68A" stroke="#2B1E16" stroke-width="2.4"/>'
+        '<path d="M40 30C40 20 70 20 70 30" fill="#2B1E16"/>'
+        '<rect x="44" y="30" width="9" height="7" rx="2" fill="#FFFFFF" stroke="#2B1E16" stroke-width="2"/>'
+        '<rect x="57" y="30" width="9" height="7" rx="2" fill="#FFFFFF" stroke="#2B1E16" stroke-width="2"/>'
+        '<line x1="53" y1="33" x2="57" y2="33" stroke="#2B1E16" stroke-width="2"/>'
+        '<circle cx="48.5" cy="33.5" r="1.5" fill="#2B1E16"/><circle cx="61.5" cy="33.5" r="1.5" fill="#2B1E16"/>'
+        '<path d="M51 41Q55 44 59 41" stroke="#2B1E16" stroke-width="2" stroke-linecap="round"/>'
+        '</g>'
+        # Desk + Laptop + Calculator
+        '<rect x="14" y="66" width="82" height="8" rx="4" fill="#D97706" stroke="#2B1E16" stroke-width="2.2"/>'
+        '<rect x="35" y="49" width="28" height="17" rx="3" fill="#38BDF8" stroke="#2B1E16" stroke-width="2.2"/>'
+        '<circle cx="49" cy="57" r="3" fill="#FFFFFF"/>'
+        '<rect x="68" y="52" width="16" height="14" rx="2" fill="#A7F3D0" stroke="#2B1E16" stroke-width="2"/>'
+        '<circle cx="72" cy="57" r="1.2" fill="#2B1E16"/><circle cx="76" cy="57" r="1.2" fill="#2B1E16"/><circle cx="80" cy="57" r="1.2" fill="#2B1E16"/>'
+        '<circle cx="72" cy="61" r="1.2" fill="#2B1E16"/><circle cx="76" cy="61" r="1.2" fill="#2B1E16"/><circle cx="80" cy="61" r="1.2" fill="#2B1E16"/>'
+        '</svg>'
+        '<div>'
+        '<div style="font-family:\'Fredoka\',sans-serif; font-size:1.05rem; color:#1E3A8A;">'
+        '📊 Akauntan Wo Kecik Sedang Bekerja...'
+        '</div>'
+        f'<div style="font-family:\'Space Mono\',monospace; font-size:0.75rem; color:#1E40AF; margin-top:2px;">{stage_text}</div>'
+        '</div>'
+        '</div>'
+    )
+
+
+def get_chef_completed_html(customer_name: str, item_name: str) -> str:
+    """Animated cartoon scene of a happy chef lifting a cloche lid as dish finishes cooking."""
+    return (
+        '<div class="anim-banner chef-anim">'
+        '<svg width="92" height="78" viewBox="0 0 115 92" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        # Sparkle Stars
+        '<text x="12" y="24" font-size="14" class="sparkle-star">✨</text>'
+        '<text x="90" y="22" font-size="14" class="sparkle-star">⭐</text>'
+        # Smiling Chef
+        '<g class="char-bob">'
+        '<path d="M23 26C19 26 18 21 21 19C22 14 29 13 33 16C36 12 43 13 45 17C49 15 54 18 53 22C55 25 53 28 50 28H23V26Z" fill="#FFFFFF" stroke="#2B1E16" stroke-width="2.2"/>'
+        '<circle cx="37" cy="39" r="13" fill="#FDE68A" stroke="#2B1E16" stroke-width="2.3"/>'
+        '<circle cx="32.5" cy="37" r="1.6" fill="#2B1E16"/><circle cx="41.5" cy="37" r="1.6" fill="#2B1E16"/>'
+        '<path d="M33 43Q37 47 41 43" stroke="#2B1E16" stroke-width="2.2" stroke-linecap="round"/>'
+        '<circle cx="29" cy="41" r="2" fill="#FB7185"/><circle cx="45" cy="41" r="2" fill="#FB7185"/>'
+        '<path d="M22 68C22 57 52 57 52 68" fill="#FFFFFF" stroke="#2B1E16" stroke-width="2.3"/>'
+        '</g>'
+        # Rising Steam
+        '<path d="M74 44C72 39 76 36 74 31" stroke="#F97316" stroke-width="2.2" stroke-linecap="round" class="steam-rise"/>'
+        '<path d="M84 42C82 37 86 34 84 29" stroke="#F97316" stroke-width="2.2" stroke-linecap="round" class="steam-rise"/>'
+        # Platter + Lifting Cloche Dome
+        '<ellipse cx="80" cy="67" rx="24" ry="6" fill="#FBBF24" stroke="#2B1E16" stroke-width="2.3"/>'
+        '<circle cx="80" cy="61" r="8" fill="#EF4444" stroke="#2B1E16" stroke-width="2"/>'
+        '<g class="cloche-lift">'
+        '<path d="M59 58C59 45 101 45 101 58H59Z" fill="#CBD5E1" stroke="#2B1E16" stroke-width="2.3"/>'
+        '<circle cx="80" cy="45" r="3.5" fill="#FACC15" stroke="#2B1E16" stroke-width="2"/>'
+        '</g>'
+        '</svg>'
+        '<div>'
+        '<div style="font-family:\'Fredoka\',sans-serif; font-size:1.12rem; color:#14532D;">'
+        f'👨‍🍳 Ding! Pesanan {customer_name} Siap Masak!'
+        '</div>'
+        f'<div style="font-family:\'Space Mono\',monospace; font-size:0.76rem; color:#166534; margin-top:2px;">'
+        f'Hidangan <strong>{item_name}</strong> telah dipindahkan ke tab Tempahan Selesai.'
+        '</div>'
+        '</div>'
+        '</div>'
+    )
+
+
 st.set_page_config(
     page_title="Wo Kecik • Whimsical Kitchen Journal",
     page_icon="🍳",
@@ -175,6 +259,56 @@ st.markdown("""
         padding-top: 1.2rem;
         padding-bottom: 2.5rem;
         max-width: 1180px;
+    }
+
+    /* Interactive Cartoon Animations */
+    @keyframes bobFloat {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-4px); }
+    }
+    @keyframes coinBounce {
+        0%, 100% { transform: translateY(0px) rotate(-6deg); }
+        50% { transform: translateY(-7px) rotate(6deg); }
+    }
+    @keyframes clochePop {
+        0% { transform: translateY(8px) rotate(0deg); }
+        45% { transform: translateY(-10px) rotate(-8deg); }
+        75% { transform: translateY(-6px) rotate(-5deg); }
+        100% { transform: translateY(-8px) rotate(-6deg); }
+    }
+    @keyframes steamUp {
+        0% { opacity: 0.2; transform: translateY(3px); }
+        50% { opacity: 1; transform: translateY(-4px); }
+        100% { opacity: 0.2; transform: translateY(-9px); }
+    }
+    @keyframes popInBanner {
+        0% { opacity: 0; transform: scale(0.94) translateY(-6px); }
+        100% { opacity: 1; transform: scale(1) translateY(0px); }
+    }
+
+    .char-bob { animation: bobFloat 1.6s ease-in-out infinite; }
+    .coin-float-1 { animation: coinBounce 1.3s ease-in-out infinite; transform-origin: center; }
+    .paper-float { animation: bobFloat 1.9s ease-in-out infinite reverse; }
+    .cloche-lift { animation: clochePop 1.4s ease-in-out infinite alternate; transform-origin: 60px 58px; }
+    .steam-rise { animation: steamUp 1.5s ease-in-out infinite; }
+    .sparkle-star { animation: coinBounce 1.1s ease-in-out infinite; }
+
+    .anim-banner {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        border: 2.5px solid #2B1E16;
+        border-radius: 20px;
+        padding: 0.7rem 1.1rem;
+        margin-bottom: 1rem;
+        box-shadow: 4px 4px 0px #2B1E16;
+        animation: popInBanner 0.35s ease-out;
+    }
+    .finance-anim {
+        background: linear-gradient(135deg, #DBEAFE 0%, #EFF6FF 100%);
+    }
+    .chef-anim {
+        background: linear-gradient(135deg, #DCFCE7 0%, #FEF9C3 100%);
     }
 
     .kitchen-bunting {
@@ -534,70 +668,88 @@ if run_btn:
     elif not chat_input.strip():
         st.warning("Sila muat naik fail .txt, tampal mesej WhatsApp, atau klik DEMO AUNTY terlebih dahulu.")
     else:
-        with st.spinner("🍳 Kuali sedang panas! ILMU menyusun pesanan..."):
-            parsed = parse_whatsapp_chat(api_key, chat_input)
-            new_orders = parsed.get("orders", [])
-            new_replies = parsed.get("whatsapp_reply", {})
+        # Finance worker cartoon animation while uploading/parsing chat and bank receipts
+        finance_slot = right_col.empty()
+        finance_slot.markdown(
+            get_finance_working_html("Mengira kuantiti tempahan & menyemak rekod pelanggan..."),
+            unsafe_allow_html=True,
+        )
 
-            receipts_checked = []
-            if receipt_files and HAS_RECEIPT_MODULE:
-                with st.spinner("🏦 Menyemak & memadankan slip transaksi bank..."):
-                    receipts_checked = [
-                        check_payment_receipt(api_key, f.getvalue(), new_orders)
-                        for f in receipt_files
-                    ]
+        parsed = parse_whatsapp_chat(api_key, chat_input)
+        new_orders = parsed.get("orders", [])
+        new_replies = parsed.get("whatsapp_reply", {})
 
-            ts = now_myt()
-            for o in new_orders:
-                cust_name = (o.get("customer") or "Pelanggan").strip()
+        receipts_checked = []
+        if receipt_files and HAS_RECEIPT_MODULE:
+            finance_slot.markdown(
+                get_finance_working_html("Mengaudit slip transaksi bank & memadankan amaun RM..."),
+                unsafe_allow_html=True,
+            )
+            receipts_checked = [
+                check_payment_receipt(api_key, f.getvalue(), new_orders)
+                for f in receipt_files
+            ]
 
-                # Attach the customer's WhatsApp draft reply directly to this order object
-                matched_reply = ""
-                for rk, rv in new_replies.items():
-                    if rk.strip().lower() == cust_name.lower() or cust_name.lower() in rk.strip().lower() or rk.strip().lower() in cust_name.lower():
-                        matched_reply = rv
-                        break
-                o["reply_text"] = matched_reply
+        finance_slot.empty()
 
-                matched_r = next(
-                    (
-                        r for r in receipts_checked
-                        if r.get("matched_customer")
-                        and r.get("matched_customer") not in ("Tidak Padan", "Perlu Pengesahan Manual")
-                        and (
-                            r["matched_customer"].lower() in cust_name.lower()
-                            or cust_name.lower() in r["matched_customer"].lower()
-                        )
-                    ),
-                    None,
-                )
+        ts = now_myt()
+        for o in new_orders:
+            cust_name = (o.get("customer") or "Pelanggan").strip()
 
-                o["id"] = str(uuid.uuid4())[:8]
-                o["created_at"] = ts
-                o["timeline"] = [f"📥 Diterima & disusun: {ts}"]
-                if matched_r:
-                    o["matched_receipt"] = matched_r
-                    if "BERJAYA" in str(matched_r.get("status", "")).upper():
-                        o["paid"] = True
-                        o["timeline"].append(
-                            f"🏦 Slip {matched_r.get('bank_atau_ewallet')} ({matched_r.get('jumlah_rm')}) disahkan: {ts}"
-                        )
-                elif o.get("paid"):
-                    o["timeline"].append(f"💳 Bayaran disahkan dalam chat: {ts}")
+            matched_reply = ""
+            for rk, rv in new_replies.items():
+                if rk.strip().lower() == cust_name.lower() or cust_name.lower() in rk.strip().lower() or rk.strip().lower() in cust_name.lower():
+                    matched_reply = rv
+                    break
+            o["reply_text"] = matched_reply
 
-                o["missing_info"] = compute_missing_fields(o)
+            matched_r = next(
+                (
+                    r for r in receipts_checked
+                    if r.get("matched_customer")
+                    and r.get("matched_customer") not in ("Tidak Padan", "Perlu Pengesahan Manual")
+                    and (
+                        r["matched_customer"].lower() in cust_name.lower()
+                        or cust_name.lower() in r["matched_customer"].lower()
+                    )
+                ),
+                None,
+            )
 
-                if o.get("status") == "completed":
-                    o["completed_at"] = ts
-                    o["timeline"].append(f"✅ Rekod lepas selesai: {ts}")
-                    st.session_state["archived_orders"].insert(0, o)
-                else:
-                    st.session_state["active_orders"].insert(0, o)
+            o["id"] = str(uuid.uuid4())[:8]
+            o["created_at"] = ts
+            o["timeline"] = [f"📥 Diterima & disusun: {ts}"]
+            if matched_r:
+                o["matched_receipt"] = matched_r
+                if "BERJAYA" in str(matched_r.get("status", "")).upper():
+                    o["paid"] = True
+                    o["timeline"].append(
+                        f"🏦 Slip {matched_r.get('bank_atau_ewallet')} ({matched_r.get('jumlah_rm')}) disahkan: {ts}"
+                    )
+            elif o.get("paid"):
+                o["timeline"].append(f"💳 Bayaran disahkan dalam chat: {ts}")
 
-            save_db()
-            st.toast(f"🍱 {len(new_orders)} pesanan berjaya masuk ke buku dapur!", icon="🍳")
+            o["missing_info"] = compute_missing_fields(o)
+
+            if o.get("status") == "completed":
+                o["completed_at"] = ts
+                o["timeline"].append(f"✅ Rekod lepas selesai: {ts}")
+                st.session_state["archived_orders"].insert(0, o)
+            else:
+                st.session_state["active_orders"].insert(0, o)
+
+        save_db()
+        st.toast(f"🍱 {len(new_orders)} pesanan berjaya masuk ke buku dapur!", icon="🍳")
 
 with right_col:
+    # Show celebratory Chef Finishing Cooking animation right after marking an order completed
+    chef_celebration = st.session_state.pop("chef_celebration", None)
+    if chef_celebration:
+        st.markdown(
+            get_chef_completed_html(chef_celebration["customer"], chef_celebration["item"]),
+            unsafe_allow_html=True,
+        )
+
     active_orders = st.session_state["active_orders"]
     archived_orders = st.session_state["archived_orders"]
     replies_dict = sync_active_replies()
@@ -707,6 +859,10 @@ with right_col:
                         o.setdefault("timeline", []).append(f"✅ Tempahan selesai: {done_ts}")
                         st.session_state["archived_orders"].insert(0, o)
                         st.session_state["active_orders"].pop(idx)
+                        st.session_state["chef_celebration"] = {
+                            "customer": cust_name,
+                            "item": f"{o.get('qty')}x {item_label}",
+                        }
                         save_db()
                         st.rerun()
                 with b_del:
