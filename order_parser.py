@@ -6,6 +6,9 @@ from datetime import datetime, timezone, timedelta
 import streamlit as st
 from openai import OpenAI
 
+
+DEFAULT_ILMU_URL = "https://api.ilmu.ai/v1"
+
 MYT = timezone(timedelta(hours=8))
 
 NOISE_PATTERNS = (
@@ -21,8 +24,15 @@ NOISE_PATTERNS = (
 )
 
 
+def _get_base_url() -> str:
+    return (
+        os.getenv("ILMU_BASE_URL")
+        or st.secrets.get("ILMU_BASE_URL", "")
+        or DEFAULT_ILMU_URL
+    )
+
+
 def _clean_lines(chat_text: str) -> list:
-    """Removes empty lines and WhatsApp system/media placeholders without dropping real messages."""
     cleaned = []
     for raw_line in chat_text.splitlines():
         line = raw_line.strip()
@@ -36,7 +46,6 @@ def _clean_lines(chat_text: str) -> list:
 
 
 def _split_into_chunks(lines: list, lines_per_chunk: int = 90, overlap: int = 8) -> list:
-    """Splits long chats into overlapping chunks so no order split across boundaries is missed."""
     if len(lines) <= lines_per_chunk:
         return ["\n".join(lines)]
     chunks = []
@@ -48,9 +57,13 @@ def _split_into_chunks(lines: list, lines_per_chunk: int = 90, overlap: int = 8)
     return chunks
 
 
-def _parse_single_chunk(api_key: str, chunk_text: str, today_str: str) -> dict:
-    base_url = os.getenv("ILMU_BASE_URL", "https://api.ytlailabs.tech/preview/v1")
-    client = OpenAI(api_key=api_key, base_url=base_url)
+def _parse_single_chunk(api_key: str, base_url: str, chunk_text: str, today_str: str) -> dict:
+    client = OpenAI(
+        api_key=api_key,
+        base_url=base_url,
+        timeout=35.0,
+        max_retries=2,
+    )
 
     system_prompt = f"""Anda pembantu dapur "Wo Kecik" (Aunty Azlina). Hari ini: {today_str}.
 Ekstrak SEMUA tempahan makanan daripada petikan chat WhatsApp berikut ke dalam JSON sah sahaja (tanpa markdown).
@@ -110,21 +123,20 @@ Format JSON tepat:
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def _cached_parallel_parse(_api_key: str, full_cleaned_text: str, today_str: str) -> dict:
+def _cached_parallel_parse(_api_key: str, base_url: str, full_cleaned_text: str, today_str: str) -> dict:
     lines = full_cleaned_text.splitlines()
     chunks = _split_into_chunks(lines, lines_per_chunk=90, overlap=8)
 
     if len(chunks) == 1:
-        return _parse_single_chunk(_api_key, chunks[0], today_str)
+        return _parse_single_chunk(_api_key, base_url, chunks[0], today_str)
 
     merged_orders = []
     merged_replies = {}
     seen_keys = set()
 
-    # Run all chunks concurrently so 100% of the chat is read without waiting sequentially
-    with ThreadPoolExecutor(max_workers=min(4, len(chunks))) as executor:
+    with ThreadPoolExecutor(max_workers=min(3, len(chunks))) as executor:
         futures = [
-            executor.submit(_parse_single_chunk, _api_key, c, today_str)
+            executor.submit(_parse_single_chunk, _api_key, base_url, c, today_str)
             for c in chunks
         ]
         for fut in futures:
@@ -148,4 +160,4 @@ def parse_whatsapp_chat(api_key: str, chat_text: str) -> dict:
     if not lines:
         return {"orders": [], "whatsapp_reply": {}}
     today_str = datetime.now(MYT).strftime("%d %B %Y")
-    return _cached_parallel_parse(api_key, "\n".join(lines), today_str)
+    return _cached_parallel_parse(api_key, _get_base_url(), "\n".join(lines), today_str)
