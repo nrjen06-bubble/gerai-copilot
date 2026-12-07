@@ -24,10 +24,12 @@ def now_myt() -> str:
 
 
 def order_signature(order: dict) -> str:
-    """Normalized signature so permanently deleted items never reappear on re-upload."""
-    c = str(order.get("customer") or "").strip().lower()
-    i = str(order.get("item") or "").strip().lower()
-    return f"{c}|{i}"
+    """Combines customer, phone, date, and item so two people with the same name don't collide."""
+    base_c = re.sub(r"\(.*?\)", "", str(order.get("customer") or "")).strip().lower()
+    phone = str(order.get("phone") or "").strip().lower()
+    date = str(order.get("delivery_date") or "").strip().lower()
+    item = str(order.get("item") or "").strip().lower()
+    return f"{base_c}|{phone}|{date}|{item}"
 
 
 def compute_missing_fields(order: dict) -> list:
