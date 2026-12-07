@@ -6,7 +6,7 @@ from datetime import datetime, timezone, timedelta
 import streamlit as st
 from openai import OpenAI
 
-DEFAULT_ILMU_URL = "https://api.ytlailabs.tech/v1"
+DEFAULT_ILMU_URL = "https://api.ilmu.ai/v1"
 MYT = timezone(timedelta(hours=8))
 
 NOISE_PATTERNS = (
