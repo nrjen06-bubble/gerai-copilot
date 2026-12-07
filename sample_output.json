@@ -1,0 +1,104 @@
+{
+  "orders": [
+    {
+      "customer": "Batrisyia (Icah)",
+      "item": "Nasi tomato buffet 20 pax (nasi basmati, ayam masak merah, papadom, acar jelatah) + tembikai potong (hadiah aunty)",
+      "qty": 20,
+      "notes": "Buffet style - ayam dipotong kecik sikit, nasi lebihkan; tanpa dalca; tembikai dipotong-potong",
+      "pickup": "Self-pickup di rumah aunty, Isnin sekitar pukul 12 (asalnya 11am, pelanggan tukar ke 12)",
+      "paid": true,
+      "status": "active"
+    },
+    {
+      "customer": "Syefa Fareeza (Faz)",
+      "item": "Sambal udang laut (10 org, 2kg udang)",
+      "qty": 1,
+      "notes": "Hanya udang laut (bukan udang bela), tak pedas & pekat sikit, tanpa petai; asingkan 4-5 ekor untuk letak di rumah; buat 2 bekas",
+      "pickup": "Asal delivery pagi ~6:30am ke rumah pada 24/11 (date asal 17/11, ditukar ke 18/11, kemudian postpone, akhirnya 24/11); pelanggan sendiri beli/ambil",
+      "paid": true,
+      "status": "completed"
+    },
+    {
+      "customer": "Suhaila (Ila)",
+      "item": "Nasi ayam packing",
+      "qty": 70,
+      "notes": "Untuk sekolah rendah; 30 pack sesi pagi + 40 pack sesi petang; sambal jangan pedas (budak2 nak makan)",
+      "pickup": "Self-pickup dua kali di rumah aunty pada 11/11: pagi ~8am (30 pack) & petang ~1pm (40 pack)",
+      "paid": true,
+      "status": "completed"
+    },
+    {
+      "customer": "Suhaila (Ila)",
+      "item": "Nasi ayam special cikgu (bekas special)",
+      "qty": 4,
+      "notes": "2 bekas sesi pagi, 2 bekas sesi petang",
+      "pickup": "Self-pickup dua kali pada 11/11: pagi ~8am & petang ~1pm",
+      "paid": true,
+      "status": "completed"
+    },
+    {
+      "customer": "Amirah (Mira)",
+      "item": "Nasi lemak telur suku",
+      "qty": 40,
+      "notes": "Diasingkan ikut plastik: 12 (Hadhonah), 11, 5, 2, 10 (mama); harga RM2.50 sebungkus (total RM100)",
+      "pickup": "Self-pickup (Zudin ambilkan) Jumaat, sebelum 7.15am",
+      "paid": true,
+      "status": "completed"
+    },
+    {
+      "customer": "Dewi Ahmad (Wi)",
+      "item": "Meehoon goreng",
+      "qty": 20,
+      "notes": "Untuk 20 org makan; tak nak taugeh",
+      "pickup": "Delivery ke PNB Hotel @ 10 Jalan Binjai, KLCC (Qayyum's 7th Birthday Party, 5pm) dalam pukul 3",
+      "paid": true,
+      "status": "active"
+    },
+    {
+      "customer": "Dewi Ahmad (Wi)",
+      "item": "Mee goreng basah",
+      "qty": 20,
+      "notes": "Untuk 20 org makan; tak nak taugeh",
+      "pickup": "Delivery ke PNB Hotel @ 10 Jalan Binjai, KLCC dalam pukul 3",
+      "paid": true,
+      "status": "active"
+    }
+  ],
+  "kitchen_summary": [
+    {
+      "item": "Nasi tomato buffet 20 pax (nasi basmati, ayam masak merah, papadom, acar jelatah) + tembikai potong",
+      "total_qty": 20
+    },
+    {
+      "item": "Sambal udang laut (2kg, tak pedas, pekat sikit, tanpa petai)",
+      "total_qty": 1
+    },
+    {
+      "item": "Nasi ayam packing (sambal tak pedas)",
+      "total_qty": 70
+    },
+    {
+      "item": "Nasi ayam special cikgu (bekas special)",
+      "total_qty": 4
+    },
+    {
+      "item": "Nasi lemak telur suku",
+      "total_qty": 40
+    },
+    {
+      "item": "Meehoon goreng (tanpa taugeh)",
+      "total_qty": 20
+    },
+    {
+      "item": "Mee goreng basah (tanpa taugeh)",
+      "total_qty": 20
+    }
+  ],
+  "whatsapp_reply": {
+    "Batrisyia (Icah)": "Salam Ica 🌸 Semua dah siap ye, aunty tunggu ica datang pukul 12 nanti. Terima kasih banyak2 sebab order dan dah settle bayaran. Buah tembikai tu pun dah aunty potong siap2. Jumpa nanti ya Ica!",
+    "Syefa Fareeza (Faz)": "Salam Faz, terima kasih banyak sebab sudi beli sambal udang aunty ni 🙏 Aunty harap semua team Faz sedap makan. Jumpa lagi pada order seterusnya ye Faz!",
+    "Suhaila (Ila)": "Salam Ila, terima kasih banyak2 sebab order nasi ayam untuk sekolah. Semoga budak2 dan cikgu2 semua suka makan. Kalau ada event lagi, jangan lupa aunty ya!",
+    "Amirah (Mira)": "Salam Mira, terima kasih banyak sebab order 40 packs nasi lemak dan dah settle bayaran dengan cepat. Alhamdulillah Zudin dah ambilkan hari tu. Jumpa lagi pada order akan datang ya Mira!",
+    "Dewi Ahmad (Wi)": "Salam Wi, aunty dah terima bayaran RM340. Meehoon dan mee goreng basah (tanpa taugeh) untuk 20 org akan aunta hantar ke PNB Hotel, Jalan Binjai KLCC dalam pukul 3 nanti. Semoga Qayyum happy birthday party! 🎉"
+  }
+}
