@@ -1,92 +1,151 @@
-import json
 import os
-from dotenv import load_dotenv
+import re
+import json
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone, timedelta
+import streamlit as st
 from openai import OpenAI
 
-load_dotenv()
+MYT = timezone(timedelta(hours=8))
+
+NOISE_PATTERNS = (
+    "<media omitted>",
+    "media omitted",
+    "image omitted",
+    "sticker omitted",
+    "video omitted",
+    "audio omitted",
+    "messages and calls are end-to-end encrypted",
+    "this message was deleted",
+    "you deleted this message",
+)
 
 
-def parse_whatsapp_chat(api_key: str, chat_text: str) -> dict:
-    client = OpenAI(api_key=api_key, base_url="https://api.ilmu.ai/v1")
+def _clean_lines(chat_text: str) -> list:
+    """Removes empty lines and WhatsApp system/media placeholders without dropping real messages."""
+    cleaned = []
+    for raw_line in chat_text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if any(p in line.lower() for p in NOISE_PATTERNS):
+            continue
+        line = re.sub(r"[\u200e\u200f\u202a-\u202e]", "", line)
+        cleaned.append(line)
+    return cleaned
 
-    system_prompt = """
-Anda ialah pembantu parser pesanan katering WhatsApp untuk perniagaan makanan rumah "Wo Kecik" (Kak Ina / Aunty Azlina) di Malaysia (Bahasa Melayu / Manglish).
 
-SOP & SYARAT WAJIB PERNIAGAAN AUNTY AZLINA:
-1. TIADA BAYARAN = PESANAN TIDAK DITERIMA: Tandakan "paid": true HANYA jika ada bukti resit/PDF atau pengesahan jelas bayaran telah dibuat ('dah QR', 'settled', 'dah bayar', 'dah terima'). Jika "paid": false, pesanan belum sah/belum diterima.
-2. 5 MAKLUMAT WAJIB PELANGGAN: Setiap tempahan MESTI mengandungi:
-   - Nama (customer)
-   - Nombor telefon (phone)
-   - Alamat penghantaran / lokasi pickup (address)
-   - Tarikh penghantaran/pickup (delivery_date)
-   - Masa penghantaran/pickup (delivery_time)
-   Senaraikan mana-mana daripada 5 maklumat ini yang belum diberikan dalam array "missing_info" (contoh: ["Nombor telefon", "Alamat"]).
-3. TEMPOH NOTIS 2 MINGGU & CAJ TAMBAHAN: Tempahan biasa perlu dibuat sekurang-kurangnya 2 minggu (14 hari) sebelum tarikh penghantaran. Bandingkan tarikh mesej chat dengan tarikh penghantaran: jika kurang daripada 14 hari (atau pelanggan minta segera/last minute), tandakan "short_notice": true (caj tambahan notis singkat terpakai). Jika cukup >= 14 hari atau tarikh tidak jelas untuk dikira, tandakan "short_notice": false.
-4. KEMAS KINI & PEMBATALAN: Jika pelanggan mengubah kuantiti, tarikh, atau membatalkan pesanan kemudian dalam perbualan, simpan HANYA keputusan muktamad terakhir.
-5. STATUS PESANAN ("status"):
-   - "completed": Sudah diambil, diserahkan, atau selesai ("Dh ambil", "Zudin dah ambilkan").
-   - "active": Akan datang, dijadualkan semula, atau menunggu pickup/penghantaran.
-6. RINGKASAN DAPUR ("kitchen_summary"): Gabungkan kuantiti item yang sama secara konsisten tanpa ulangan.
-7. BALASAN WHATSAPP ("whatsapp_reply"): Buatkan draf balasan sopan dan mesra secara berasingan mengikut nama setiap pelanggan:
-   - Jika "paid" ialah false, tegaskan dengan sopan bahawa tempahan hanya akan diterima/dikunci selepas bayaran penuh dibuat.
-   - Jika "missing_info" tidak kosong, minta pelanggan lengkapkan maklumat yang tertinggal (Nama, No. Telefon, Alamat, Tarikh, Masa).
-   - Jika "short_notice" ialah true, maklumkan dengan sopan bahawa tempahan kurang 2 minggu akan dikenakan caj tambahan notis singkat.
+def _split_into_chunks(lines: list, lines_per_chunk: int = 90, overlap: int = 8) -> list:
+    """Splits long chats into overlapping chunks so no order split across boundaries is missed."""
+    if len(lines) <= lines_per_chunk:
+        return ["\n".join(lines)]
+    chunks = []
+    step = max(1, lines_per_chunk - overlap)
+    for i in range(0, len(lines), step):
+        chunk_lines = lines[i : i + lines_per_chunk]
+        if chunk_lines:
+            chunks.append("\n".join(chunk_lines))
+    return chunks
 
-Kembalikan HANYA JSON sah dengan struktur tepat seperti ini:
-{
+
+def _parse_single_chunk(api_key: str, chunk_text: str, today_str: str) -> dict:
+    base_url = os.getenv("ILMU_BASE_URL", "https://api.ytlailabs.tech/preview/v1")
+    client = OpenAI(api_key=api_key, base_url=base_url)
+
+    system_prompt = f"""Anda pembantu dapur "Wo Kecik" (Aunty Azlina). Hari ini: {today_str}.
+Ekstrak SEMUA tempahan makanan daripada petikan chat WhatsApp berikut ke dalam JSON sah sahaja (tanpa markdown).
+
+Peraturan SOP Aunty Azlina:
+1. Tanpa bayaran/resit = paid: false.
+2. 5 butiran wajib: customer, phone, address, delivery_date, delivery_time. Senaraikan yang tiada dalam missing_info.
+3. Jika tarikh penghantaran < 14 hari dari hari ini ({today_str}), set short_notice: true.
+4. Sediakan balasan WhatsApp ringkas & mesra dalam Bahasa Melayu untuk setiap pelanggan dalam whatsapp_reply.
+
+Format JSON tepat:
+{{
   "orders": [
-    {
+    {{
       "customer": "Nama",
-      "phone": "No. telefon atau 'Tiada'",
-      "address": "Alamat penghantaran / Self-pickup di rumah aunty",
-      "delivery_date": "Tarikh",
-      "delivery_time": "Masa",
-      "item": "Makanan",
+      "phone": "01x-xxxxxxx atau Tiada",
+      "item": "Nama Menu",
       "qty": 1,
-      "notes": "contoh: xnak pedas",
+      "delivery_date": "Tarikh atau Tiada",
+      "delivery_time": "Masa atau Tiada",
+      "address": "Alamat penuh atau Tiada",
+      "notes": "Nota ringkas atau -",
       "paid": false,
       "short_notice": false,
-      "missing_info": ["Nombor telefon", "Alamat"],
-      "status": "active"
-    }
+      "status": "active",
+      "missing_info": []
+    }}
   ],
-  "kitchen_summary": [
-    {
-      "item": "Makanan",
-      "total_qty": 1
-    }
-  ],
-  "whatsapp_reply": {
-    "Nama Pelanggan": "Draf balasan WhatsApp sopan dan mesra khusus untuk pelanggan ini sahaja"
-  }
-}
-"""
+  "whatsapp_reply": {{
+    "Nama": "Mesej balasan ringkas"
+  }}
+}}"""
 
     response = client.chat.completions.create(
         model="ilmu-glm-5.3",
         temperature=0.1,
+        max_tokens=1500,
         messages=[
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": chat_text},
+            {"role": "user", "content": chunk_text},
         ],
     )
 
-    raw_content = response.choices[0].message.content or ""
-    clean_json = (
-        raw_content.replace("```json", "")
-        .replace("```", "")
-        .strip()
-    )
-    return json.loads(clean_json)
+    raw = (response.choices[0].message.content or "").strip()
+    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
+
+    try:
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            return {"orders": [], "whatsapp_reply": {}}
+        return {
+            "orders": data.get("orders", []),
+            "whatsapp_reply": data.get("whatsapp_reply", {}),
+        }
+    except Exception:
+        return {"orders": [], "whatsapp_reply": {}}
 
 
-if __name__ == "__main__":
-    my_key = os.getenv("ILMU_API_KEY")
-    if not my_key:
-        raise ValueError("ILMU_API_KEY not found in .env file.")
+@st.cache_data(ttl=600, show_spinner=False)
+def _cached_parallel_parse(_api_key: str, full_cleaned_text: str, today_str: str) -> dict:
+    lines = full_cleaned_text.splitlines()
+    chunks = _split_into_chunks(lines, lines_per_chunk=90, overlap=8)
 
-    with open("sample_order_makcik.txt", "r", encoding="utf-8") as f:
-        sample = f.read()
+    if len(chunks) == 1:
+        return _parse_single_chunk(_api_key, chunks[0], today_str)
 
-    result = parse_whatsapp_chat(my_key, sample)
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    merged_orders = []
+    merged_replies = {}
+    seen_keys = set()
+
+    # Run all chunks concurrently so 100% of the chat is read without waiting sequentially
+    with ThreadPoolExecutor(max_workers=min(4, len(chunks))) as executor:
+        futures = [
+            executor.submit(_parse_single_chunk, _api_key, c, today_str)
+            for c in chunks
+        ]
+        for fut in futures:
+            res = fut.result()
+            for o in res.get("orders", []):
+                dedup_key = (
+                    str(o.get("customer") or "").strip().lower(),
+                    str(o.get("item") or "").strip().lower(),
+                    str(o.get("delivery_date") or "").strip().lower(),
+                )
+                if dedup_key not in seen_keys:
+                    seen_keys.add(dedup_key)
+                    merged_orders.append(o)
+            merged_replies.update(res.get("whatsapp_reply", {}))
+
+    return {"orders": merged_orders, "whatsapp_reply": merged_replies}
+
+
+def parse_whatsapp_chat(api_key: str, chat_text: str) -> dict:
+    lines = _clean_lines(chat_text)
+    if not lines:
+        return {"orders": [], "whatsapp_reply": {}}
+    today_str = datetime.now(MYT).strftime("%d %B %Y")
+    return _cached_parallel_parse(api_key, "\n".join(lines), today_str)
