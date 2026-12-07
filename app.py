@@ -71,7 +71,6 @@ def get_food_cartoon_svg(item_name: str) -> str:
     """Returns a cute miniature cartoon SVG matching the ordered Malaysian dish."""
     name = (item_name or "").lower()
     if any(k in name for k in ["mee", "mihun", "meehoon", "bihun", "kuey", "laksa", "spaghetti"]):
-        # Cute Noodle Bowl Miniature
         return (
             '<svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
             '<circle cx="32" cy="32" r="30" fill="#FEF3C7" stroke="#2B1E16" stroke-width="2.5"/>'
@@ -87,7 +86,6 @@ def get_food_cartoon_svg(item_name: str) -> str:
             '</svg>'
         )
     if any(k in name for k in ["nasi", "lemak", "tomato", "briyani", "beriani", "ayam", "rendang"]):
-        # Cute Nasi Lemak / Rice Plate Miniature
         return (
             '<svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
             '<circle cx="32" cy="32" r="30" fill="#DCFCE7" stroke="#2B1E16" stroke-width="2.5"/>'
@@ -100,7 +98,6 @@ def get_food_cartoon_svg(item_name: str) -> str:
             '</svg>'
         )
     if any(k in name for k in ["kuih", "karipap", "kek", "cake", "brownies", "puding", "tart", "manis"]):
-        # Cute Kuih / Cupcake Miniature
         return (
             '<svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
             '<circle cx="32" cy="32" r="30" fill="#FCE7F3" stroke="#2B1E16" stroke-width="2.5"/>'
@@ -111,7 +108,6 @@ def get_food_cartoon_svg(item_name: str) -> str:
             '<path d="M30 44Q32 46 34 44" stroke="#2B1E16" stroke-width="1.8" stroke-linecap="round"/>'
             '</svg>'
         )
-    # Default Cute Bento Box Miniature
     return (
         '<svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
         '<circle cx="32" cy="32" r="30" fill="#FFEDD5" stroke="#2B1E16" stroke-width="2.5"/>'
@@ -138,12 +134,10 @@ if "active_orders" not in st.session_state:
     st.session_state["archived_orders"] = arc
     st.session_state["whatsapp_replies"] = rep
 
-# Whimsical Kitchen Wall + Cartoon SVG Aesthetics + Bank Thermal Receipt Styling
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap');
 
-    /* Warm sunlit kitchen tile & subtle gingham atmosphere */
     .stApp {
         background-color: #FFF9EE;
         background-image:
@@ -160,7 +154,6 @@ st.markdown("""
         max-width: 1180px;
     }
 
-    /* Kitchen Shelf & Hanging Utensils Banner */
     .kitchen-bunting {
         background: #FFE8D6;
         border: 2.5px solid #2B1E16;
@@ -211,7 +204,6 @@ st.markdown("""
         font-weight: 700;
     }
 
-    /* Cozy Chalkboard Kitchen Summary Card */
     .chalkboard-card {
         background: #233329;
         color: #FFFDF7;
@@ -250,7 +242,6 @@ st.markdown("""
         text-decoration: underline wavy #FBBF24;
     }
 
-    /* Colorful Recipe Folder Tabs */
     .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
         background: transparent;
@@ -281,7 +272,6 @@ st.markdown("""
         transform: translateY(2px);
     }
 
-    /* Recipe / Kitchen Order Card */
     .recipe-card {
         background: #FFFDF7;
         border: 2.5px solid #2B1E16;
@@ -324,7 +314,6 @@ st.markdown("""
     .tag-rush { background: #FEF08A; color: #713F12; }
     .tag-done { background: #E9D5FF; color: #4C1D95; }
 
-    /* Authentic Malaysian Bank Thermal Slip Receipt */
     .bank-slip {
         position: relative;
         background: #F8FAFC;
@@ -408,7 +397,6 @@ st.markdown("""
         box-shadow: 3px 3px 0px #2B1E16;
     }
 
-    /* Wooden Cutting-Board Container Style */
     div[data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #FFFDF7;
         border: 2.5px solid #2B1E16 !important;
@@ -455,7 +443,7 @@ st.markdown(
     '</svg>'
     '<div>'
     '<h1 class="brand-title">wo kecik</h1>'
-    '<div class="mono-sub">KITCHEN JOURNAL • TEMPAHAN • SLIP BANK • ARKIB</div>'
+    '<div class="mono-sub">KITCHEN JOURNAL • TEMPAHAN • SLIP BANK • TEMPAHAN SELESAI</div>'
     '</div>'
     '</div>'
     '<div style="background:#FFFBEB; border:2.5px solid #2B1E16; border-radius:18px; padding:0.55rem 1rem; font-family:\'Space Mono\',monospace; font-size:0.74rem; font-weight:700; text-align:center; box-shadow:3px 3px 0px #2B1E16;">'
@@ -569,7 +557,7 @@ if run_btn:
 
                 if o.get("status") == "completed":
                     o["completed_at"] = ts
-                    o["timeline"].append(f"✅ Rekod lepas diarkibkan: {ts}")
+                    o["timeline"].append(f"✅ Rekod lepas selesai: {ts}")
                     st.session_state["archived_orders"].insert(0, o)
                 else:
                     st.session_state["active_orders"].insert(0, o)
@@ -587,12 +575,12 @@ with right_col:
     unpaid_orders = [o for o in active_orders if not o.get("paid")]
     rush_orders = [o for o in active_orders if o.get("short_notice")]
 
-    # Cozy Kitchen Chalkboard Summary
+    # Cozy Kitchen Summary
     st.markdown(
         f'<div class="chalkboard-card">'
         f'<div class="chalkboard-top">'
-        f'<span class="chalkboard-title">📋 Papan Kapur Dapur Hari Ini</span>'
-        f'<span class="chalkboard-badge">● {len(active_orders)} AKTIF • {len(archived_orders)} ARKIB</span>'
+        f'<span class="chalkboard-title">📋 Pesanan Dapur Hari Ini</span>'
+        f'<span class="chalkboard-badge">● {len(active_orders)} AKTIF • {len(archived_orders)} SELESAI</span>'
         f'</div>'
         f'<div class="chalkboard-text">'
         f'Terdapat <strong>{len(accepted_active)} pesanan sah dibayar 🍱</strong>, '
@@ -607,7 +595,7 @@ with right_col:
         f"🍱 PESANAN ({len(active_orders)})",
         "🍳 MEJA MASAK",
         f"💬 WHATSAPP ({len(replies_dict)})",
-        f"🗄️ ARKIB ({len(archived_orders)})",
+        f"✅ TEMPAHAN SELESAI ({len(archived_orders)})",
     ])
 
     with t_orders:
@@ -639,7 +627,6 @@ with right_col:
                     if missing else ""
                 )
 
-                # Authentic Bank Thermal Receipt Slip
                 if matched_r:
                     receipt_html = (
                         f'<div class="bank-slip">'
@@ -682,11 +669,11 @@ with right_col:
 
                 b_done, b_del = st.columns([2.2, 1])
                 with b_done:
-                    if st.button("✅ Selesai & Pindah ke Arkib", key=f"done_{oid}", use_container_width=True):
+                    if st.button("✅ Tandakan Tempahan Selesai", key=f"done_{oid}", use_container_width=True):
                         done_ts = now_myt()
                         o["status"] = "completed"
                         o["completed_at"] = done_ts
-                        o.setdefault("timeline", []).append(f"✅ Tempahan selesai & diarkibkan: {done_ts}")
+                        o.setdefault("timeline", []).append(f"✅ Tempahan selesai: {done_ts}")
                         st.session_state["archived_orders"].insert(0, o)
                         st.session_state["active_orders"].pop(idx)
                         save_db()
@@ -768,10 +755,10 @@ with right_col:
                 st.code(reply_text, language="text")
 
     with t_archive:
-        st.markdown('<div class="mono-sub" style="margin-bottom:8px;">ARKIB TEMPAHAN SELESAI & GARIS MASA PELANGGAN</div>', unsafe_allow_html=True)
+        st.markdown('<div class="mono-sub" style="margin-bottom:8px;">REKOD TEMPAHAN SELESAI & GARIS MASA PELANGGAN</div>', unsafe_allow_html=True)
         if not archived_orders:
             with st.container(border=True):
-                st.info("Belum ada tempahan diarkibkan. Klik **✅ Selesai & Pindah ke Arkib** pada mana-mana kad pelanggan aktif apabila penghantaran selesai.")
+                st.info("Belum ada tempahan selesai. Klik **✅ Tandakan Tempahan Selesai** pada mana-mana kad pelanggan aktif apabila penghantaran selesai.")
         else:
             export_rows = []
             for a in archived_orders:
@@ -789,16 +776,16 @@ with right_col:
                 })
             csv_data = pd.DataFrame(export_rows).to_csv(index=False).encode("utf-8-sig")
             st.download_button(
-                "📥 Muat Turun Rekod Arkib (.CSV)",
+                "📥 Muat Turun Rekod Tempahan Selesai (.CSV)",
                 data=csv_data,
-                file_name=f"arkib_wokecik_{datetime.now(MYT).strftime('%Y%m%d')}.csv",
+                file_name=f"tempahan_selesai_wokecik_{datetime.now(MYT).strftime('%Y%m%d')}.csv",
                 mime="text/csv",
                 use_container_width=True,
             )
 
             for a_idx, a in enumerate(archived_orders):
                 a_id = a.get("id", f"arc_{a_idx}")
-                timeline_items = a.get("timeline") or [f"✅ Diarkibkan: {a.get('completed_at', '-')}"]
+                timeline_items = a.get("timeline") or [f"✅ Selesai: {a.get('completed_at', '-')}"]
                 timeline_html = "<br>".join(timeline_items)
                 food_svg = get_food_cartoon_svg(a.get("item") or "Menu")
 
@@ -808,7 +795,7 @@ with right_col:
                     f'<div style="flex:1;">'
                     f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">'
                     f'<span class="card-cust-name">{a.get("customer")}</span>'
-                    f'<span class="tag-pill tag-done">🗄️ SELESAI • {a.get("completed_at", "-")}</span>'
+                    f'<span class="tag-pill tag-done">✅ SELESAI • {a.get("completed_at", "-")}</span>'
                     f'</div>'
                     f'<div style="font-size:1rem; font-weight:800; margin-bottom:8px;">{a.get("qty")}x {a.get("item")}</div>'
                     f'</div>'
