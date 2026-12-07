@@ -67,9 +67,67 @@ def save_db():
         pass
 
 
+def get_food_cartoon_svg(item_name: str) -> str:
+    """Returns a cute miniature cartoon SVG matching the ordered Malaysian dish."""
+    name = (item_name or "").lower()
+    if any(k in name for k in ["mee", "mihun", "meehoon", "bihun", "kuey", "laksa", "spaghetti"]):
+        # Cute Noodle Bowl Miniature
+        return (
+            '<svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            '<circle cx="32" cy="32" r="30" fill="#FEF3C7" stroke="#2B1E16" stroke-width="2.5"/>'
+            '<path d="M22 14C20 18 24 20 22 24" stroke="#F97316" stroke-width="2.2" stroke-linecap="round"/>'
+            '<path d="M32 12C30 16 34 18 32 22" stroke="#F97316" stroke-width="2.2" stroke-linecap="round"/>'
+            '<path d="M42 14C40 18 44 20 42 24" stroke="#F97316" stroke-width="2.2" stroke-linecap="round"/>'
+            '<path d="M16 33C20 27 28 28 32 31C36 27 44 27 48 33" fill="#FBBF24" stroke="#2B1E16" stroke-width="2.2"/>'
+            '<circle cx="25" cy="30" r="3.5" fill="#EF4444" stroke="#2B1E16" stroke-width="1.8"/>'
+            '<ellipse cx="40" cy="30" rx="4" ry="2.5" fill="#22C55E" stroke="#2B1E16" stroke-width="1.8"/>'
+            '<path d="M14 33H50C50 44 42 50 32 50C22 50 14 44 14 33Z" fill="#FB7185" stroke="#2B1E16" stroke-width="2.5"/>'
+            '<circle cx="27" cy="40" r="1.8" fill="#2B1E16"/><circle cx="37" cy="40" r="1.8" fill="#2B1E16"/>'
+            '<path d="M29 43Q32 46 35 43" stroke="#2B1E16" stroke-width="2" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    if any(k in name for k in ["nasi", "lemak", "tomato", "briyani", "beriani", "ayam", "rendang"]):
+        # Cute Nasi Lemak / Rice Plate Miniature
+        return (
+            '<svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            '<circle cx="32" cy="32" r="30" fill="#DCFCE7" stroke="#2B1E16" stroke-width="2.5"/>'
+            '<ellipse cx="32" cy="43" rx="21" ry="8" fill="#4ADE80" stroke="#2B1E16" stroke-width="2.3"/>'
+            '<path d="M20 41L32 20L44 41H20Z" fill="#FFFFFF" stroke="#2B1E16" stroke-width="2.4" stroke-linejoin="round"/>'
+            '<circle cx="38" cy="38" r="5.5" fill="#DC2626" stroke="#2B1E16" stroke-width="2"/>'
+            '<ellipse cx="22" cy="39" rx="5" ry="3.5" fill="#FACC15" stroke="#2B1E16" stroke-width="2"/>'
+            '<circle cx="29" cy="33" r="1.6" fill="#2B1E16"/><circle cx="35" cy="33" r="1.6" fill="#2B1E16"/>'
+            '<path d="M30 36Q32 38 34 36" stroke="#2B1E16" stroke-width="1.8" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    if any(k in name for k in ["kuih", "karipap", "kek", "cake", "brownies", "puding", "tart", "manis"]):
+        # Cute Kuih / Cupcake Miniature
+        return (
+            '<svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            '<circle cx="32" cy="32" r="30" fill="#FCE7F3" stroke="#2B1E16" stroke-width="2.5"/>'
+            '<path d="M20 34H44L40 49H24L20 34Z" fill="#F59E0B" stroke="#2B1E16" stroke-width="2.4" stroke-linejoin="round"/>'
+            '<path d="M18 34C18 26 24 22 32 22C40 22 46 26 46 34H18Z" fill="#F472B6" stroke="#2B1E16" stroke-width="2.4"/>'
+            '<circle cx="32" cy="18" r="4" fill="#EF4444" stroke="#2B1E16" stroke-width="2"/>'
+            '<circle cx="28" cy="41" r="1.6" fill="#2B1E16"/><circle cx="36" cy="41" r="1.6" fill="#2B1E16"/>'
+            '<path d="M30 44Q32 46 34 44" stroke="#2B1E16" stroke-width="1.8" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    # Default Cute Bento Box Miniature
+    return (
+        '<svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        '<circle cx="32" cy="32" r="30" fill="#FFEDD5" stroke="#2B1E16" stroke-width="2.5"/>'
+        '<rect x="15" y="22" width="34" height="24" rx="6" fill="#FB923C" stroke="#2B1E16" stroke-width="2.5"/>'
+        '<rect x="19" y="26" width="12" height="16" rx="3" fill="#FFFBEB" stroke="#2B1E16" stroke-width="1.8"/>'
+        '<circle cx="39" cy="31" r="4" fill="#EF4444" stroke="#2B1E16" stroke-width="1.8"/>'
+        '<circle cx="39" cy="39" r="3.5" fill="#22C55E" stroke="#2B1E16" stroke-width="1.8"/>'
+        '<circle cx="23" cy="33" r="1.4" fill="#2B1E16"/><circle cx="27" cy="33" r="1.4" fill="#2B1E16"/>'
+        '<path d="M23.5 36Q25 38 26.5 36" stroke="#2B1E16" stroke-width="1.6" stroke-linecap="round"/>'
+        '</svg>'
+    )
+
+
 st.set_page_config(
-    page_title="Wo Kecik • Kitchen Journal",
-    page_icon="🍱",
+    page_title="Wo Kecik • Whimsical Kitchen Journal",
+    page_icon="🍳",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -80,252 +138,329 @@ if "active_orders" not in st.session_state:
     st.session_state["archived_orders"] = arc
     st.session_state["whatsapp_replies"] = rep
 
+# Whimsical Kitchen Wall + Cartoon SVG Aesthetics + Bank Thermal Receipt Styling
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800;9..144,900&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap');
 
+    /* Warm sunlit kitchen tile & subtle gingham atmosphere */
     .stApp {
-        background-color: #F6F3EB;
+        background-color: #FFF9EE;
         background-image:
-            linear-gradient(to right, rgba(24, 24, 23, 0.045) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(24, 24, 23, 0.045) 1px, transparent 1px);
-        background-size: 26px 26px;
+            linear-gradient(90deg, rgba(244, 162, 97, 0.08) 50%, transparent 50%),
+            linear-gradient(rgba(244, 162, 97, 0.08) 50%, transparent 50%);
+        background-size: 36px 36px;
         font-family: 'Plus Jakarta Sans', sans-serif;
-        color: #181817;
+        color: #2B1E16;
     }
 
     .block-container {
-        padding-top: 1.4rem;
+        padding-top: 1.2rem;
         padding-bottom: 2.5rem;
         max-width: 1180px;
     }
 
-    .journal-header {
+    /* Kitchen Shelf & Hanging Utensils Banner */
+    .kitchen-bunting {
+        background: #FFE8D6;
+        border: 2.5px solid #2B1E16;
+        border-radius: 999px;
+        padding: 0.35rem 1rem;
+        text-align: center;
+        font-family: 'Space Mono', monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #7C2D12;
+        margin-bottom: 0.9rem;
+        box-shadow: 3px 3px 0px #2B1E16;
+        letter-spacing: 0.08em;
+    }
+
+    .kitchen-masthead {
+        background: #FFFDF7;
+        border: 3px solid #2B1E16;
+        border-radius: 26px;
+        padding: 1rem 1.4rem;
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
         gap: 1rem;
-        padding: 0.6rem 0.2rem 1.2rem 0.2rem;
-        border-bottom: 2px solid #181817;
-        margin-bottom: 1.4rem;
-    }
-    .brand-title {
-        font-family: 'Fraunces', serif;
-        font-size: 2.85rem;
-        font-weight: 900;
-        line-height: 1;
-        color: #F27294;
-        -webkit-text-stroke: 1.8px #181817;
-        text-shadow: 3px 3px 0px #181817;
-        letter-spacing: -0.02em;
-        margin: 0;
-    }
-    .mono-sub {
-        font-family: 'Space Mono', monospace;
-        font-size: 0.78rem;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: #4A4842;
-        margin-top: 0.45rem;
-        font-weight: 700;
-    }
-    .stamp-badge {
-        border: 2px solid #181817;
-        background: #FFFDF8;
-        border-radius: 999px;
-        padding: 0.55rem 1.1rem;
-        font-family: 'Space Mono', monospace;
-        font-size: 0.74rem;
-        font-weight: 700;
-        text-align: center;
-        box-shadow: 3px 3px 0px #181817;
-        transform: rotate(2deg);
+        margin-bottom: 1.3rem;
+        box-shadow: 5px 5px 0px #2B1E16;
     }
 
-    .today-dark-card {
-        background: #181817;
-        color: #F6F3EB;
-        border-radius: 22px;
-        padding: 1.35rem 1.6rem;
-        margin-bottom: 1.2rem;
-        box-shadow: 4px 4px 0px #D8D1C0;
+    .brand-title {
+        font-family: 'Fredoka', sans-serif;
+        font-size: 2.8rem;
+        font-weight: 700;
+        line-height: 1;
+        color: #FF6B8B;
+        -webkit-text-stroke: 1.8px #2B1E16;
+        text-shadow: 3px 3px 0px #FDE047;
+        margin: 0;
     }
-    .today-top {
+
+    .mono-sub {
+        font-family: 'Space Mono', monospace;
+        font-size: 0.76rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #5C4033;
+        margin-top: 0.35rem;
+        font-weight: 700;
+    }
+
+    /* Cozy Chalkboard Kitchen Summary Card */
+    .chalkboard-card {
+        background: #233329;
+        color: #FFFDF7;
+        border: 3.5px solid #C88A55;
+        border-radius: 22px;
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 1.15rem;
+        box-shadow: 4px 4px 0px #2B1E16;
+    }
+    .chalkboard-top {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 0.65rem;
+        margin-bottom: 0.55rem;
     }
-    .today-title {
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: 1.55rem;
-        font-weight: 800;
-        letter-spacing: -0.02em;
+    .chalkboard-title {
+        font-family: 'Fredoka', sans-serif;
+        font-size: 1.5rem;
+        color: #FDE047;
     }
-    .today-date {
+    .chalkboard-badge {
         font-family: 'Space Mono', monospace;
-        font-size: 0.78rem;
-        color: #F4A2B8;
+        font-size: 0.75rem;
+        background: rgba(255,255,255,0.12);
+        padding: 3px 10px;
+        border-radius: 999px;
+        color: #A7F3D0;
     }
-    .today-sentence {
-        font-size: 1.08rem;
+    .chalkboard-text {
+        font-size: 1.04rem;
         line-height: 1.55;
-        color: #D6D2C7;
+        color: #E5E7EB;
     }
-    .today-sentence strong {
+    .chalkboard-text strong {
         color: #FFFFFF;
-        font-weight: 800;
+        text-decoration: underline wavy #FBBF24;
     }
 
+    /* Colorful Recipe Folder Tabs */
     .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
         background: transparent;
-        border-bottom: 2px solid #181817;
+        border-bottom: 3px solid #2B1E16;
         padding-bottom: 0;
     }
     .stTabs [data-baseweb="tab"] {
-        font-family: 'Space Mono', monospace;
-        font-size: 0.8rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        border: 2px solid #181817;
+        font-family: 'Fredoka', sans-serif;
+        font-size: 0.92rem;
+        border: 2.5px solid #2B1E16;
         border-bottom: none;
-        border-radius: 14px 14px 0 0;
-        padding: 0.55rem 0.95rem;
-        background-color: #E7DEC8;
-        color: #181817;
+        border-radius: 16px 16px 0 0;
+        padding: 0.5rem 1rem;
+        background-color: #FDE68A;
+        color: #2B1E16;
     }
     .stTabs [data-baseweb="tab"]:nth-child(2) {
-        background-color: #F7C6D2;
+        background-color: #FBCFE8;
     }
     .stTabs [data-baseweb="tab"]:nth-child(3) {
-        background-color: #CBE4D6;
+        background-color: #BAE6FD;
     }
     .stTabs [data-baseweb="tab"]:nth-child(4) {
-        background-color: #D9D2F2;
+        background-color: #DDD6FE;
     }
     .stTabs [aria-selected="true"] {
-        background-color: #FFFDF8 !important;
+        background-color: #FFFDF7 !important;
         transform: translateY(2px);
-        box-shadow: 0 -2px 0 #181817;
     }
 
-    .journal-card {
-        background: #FFFDF8;
-        border: 2px solid #181817;
-        border-radius: 18px;
-        padding: 1.15rem 1.3rem;
+    /* Recipe / Kitchen Order Card */
+    .recipe-card {
+        background: #FFFDF7;
+        border: 2.5px solid #2B1E16;
+        border-radius: 20px;
+        padding: 1.1rem 1.25rem;
         margin-bottom: 0.45rem;
-        box-shadow: 4px 4px 0px #181817;
+        box-shadow: 4px 4px 0px #2B1E16;
     }
-    .journal-card.unpaid {
+    .recipe-card.unpaid {
         background: #FFF1F2;
         box-shadow: 4px 4px 0px #E11D48;
     }
-    .journal-card.archived {
-        background: #F4F6F4;
-        box-shadow: 4px 4px 0px #6B7280;
+    .recipe-card.archived {
+        background: #F5F5F4;
+        box-shadow: 4px 4px 0px #78716C;
     }
     .card-cust-name {
-        font-family: 'Fraunces', serif;
-        font-size: 1.32rem;
-        font-weight: 900;
-        color: #181817;
-        letter-spacing: -0.01em;
+        font-family: 'Fredoka', sans-serif;
+        font-size: 1.35rem;
+        color: #2B1E16;
     }
     .mono-label {
         font-family: 'Space Mono', monospace;
-        font-size: 0.72rem;
+        font-size: 0.7rem;
         text-transform: uppercase;
-        color: #6B685F;
+        color: #785A46;
         letter-spacing: 0.06em;
     }
     .tag-pill {
         display: inline-block;
-        border: 1.5px solid #181817;
+        border: 1.8px solid #2B1E16;
         border-radius: 999px;
         padding: 2px 10px;
         font-family: 'Space Mono', monospace;
         font-size: 0.72rem;
         font-weight: 700;
     }
-    .tag-paid { background: #B8E6C9; color: #123822; }
-    .tag-unpaid { background: #FDA4AF; color: #4C0519; }
-    .tag-rush { background: #FDE047; color: #422006; }
-    .tag-done { background: #DDD6FE; color: #2E1065; }
+    .tag-paid { background: #BBF7D0; color: #14532D; }
+    .tag-unpaid { background: #FECDD3; color: #881337; }
+    .tag-rush { background: #FEF08A; color: #713F12; }
+    .tag-done { background: #E9D5FF; color: #4C1D95; }
+
+    /* Authentic Malaysian Bank Thermal Slip Receipt */
+    .bank-slip {
+        position: relative;
+        background: #F8FAFC;
+        border-left: 2px solid #334155;
+        border-right: 2px solid #334155;
+        border-top: 3px dashed #334155;
+        border-bottom: 3px dashed #334155;
+        padding: 0.85rem 1rem;
+        margin-top: 0.85rem;
+        font-family: 'Space Mono', monospace;
+        font-size: 0.76rem;
+        color: #0F172A;
+        box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+    }
+    .bank-slip-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1.5px dashed #64748B;
+        padding-bottom: 0.4rem;
+        margin-bottom: 0.45rem;
+        font-weight: 700;
+    }
+    .bank-stamp {
+        border: 2px solid #15803D;
+        color: #15803D;
+        background: #DCFCE7;
+        padding: 1px 7px;
+        border-radius: 4px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        transform: rotate(-3deg);
+    }
+    .bank-row {
+        display: flex;
+        justify-content: space-between;
+        margin: 2px 0;
+    }
+    .bank-total {
+        border-top: 1.5px dashed #64748B;
+        margin-top: 0.4rem;
+        padding-top: 0.35rem;
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: #065F46;
+    }
 
     .alert-strip {
         margin-top: 0.65rem;
         padding: 0.5rem 0.75rem;
-        border-radius: 10px;
-        border: 1.5px dashed #181817;
+        border-radius: 12px;
+        border: 2px dashed #B45309;
         background: #FEF3C7;
         font-family: 'Space Mono', monospace;
-        font-size: 0.76rem;
-        color: #181817;
+        font-size: 0.75rem;
+        color: #78350F;
     }
-    .receipt-strip {
-        margin-top: 0.65rem;
-        padding: 0.55rem 0.8rem;
-        border-radius: 10px;
-        border: 1.5px solid #181817;
-        background: #D1FAE5;
-        font-size: 0.82rem;
-        color: #064E3B;
-    }
+
     .timeline-box {
         margin-top: 0.7rem;
         padding: 0.6rem 0.85rem;
-        border-radius: 10px;
-        background: #EFECE2;
-        border-left: 3px solid #181817;
+        border-radius: 12px;
+        background: #F5EFE6;
+        border-left: 4px solid #2B1E16;
         font-family: 'Space Mono', monospace;
         font-size: 0.74rem;
-        color: #292824;
+        color: #2B1E16;
         line-height: 1.6;
     }
 
     .bubble-header {
         padding: 0.7rem 1rem;
-        border-radius: 18px 18px 18px 4px;
-        border: 2px solid #181817;
-        font-weight: 800;
-        font-size: 0.92rem;
+        border-radius: 20px 20px 20px 4px;
+        border: 2.5px solid #2B1E16;
+        font-family: 'Fredoka', sans-serif;
+        font-size: 1rem;
         margin-top: 0.6rem;
         margin-bottom: 0.35rem;
-        box-shadow: 3px 3px 0px #181817;
+        box-shadow: 3px 3px 0px #2B1E16;
     }
 
+    /* Wooden Cutting-Board Container Style */
     div[data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: #FFFDF8;
-        border: 2px solid #181817 !important;
-        border-radius: 20px !important;
-        box-shadow: 4px 4px 0px #181817;
+        background-color: #FFFDF7;
+        border: 2.5px solid #2B1E16 !important;
+        border-radius: 22px !important;
+        box-shadow: 4px 4px 0px #D97706;
     }
     .stButton > button {
-        border: 2px solid #181817 !important;
-        border-radius: 12px !important;
-        font-family: 'Space Mono', monospace !important;
-        font-weight: 700 !important;
-        box-shadow: 3px 3px 0px #181817 !important;
+        border: 2.5px solid #2B1E16 !important;
+        border-radius: 14px !important;
+        font-family: 'Fredoka', sans-serif !important;
+        font-size: 0.95rem !important;
+        box-shadow: 3px 3px 0px #2B1E16 !important;
         transition: transform 0.08s ease;
     }
     .stButton > button:active {
         transform: translate(2px, 2px);
-        box-shadow: 1px 1px 0px #181817 !important;
+        box-shadow: 1px 1px 0px #2B1E16 !important;
     }
 </style>
 """, unsafe_allow_html=True)
 
-# Editorial Masthead
+# Top Kitchen Utensil Bunting
 st.markdown(
-    '<div class="journal-header">'
+    '<div class="kitchen-bunting">'
+    '🍳 DAPUR WO KECIK &nbsp;•&nbsp; 🥄 SENDUK &amp; KUALI &nbsp;•&nbsp; 🌶️ SAMBAL PADU &nbsp;•&nbsp; 🫖 TEH TARIK &nbsp;•&nbsp; 🍱 BENTO CATERING'
+    '</div>',
+    unsafe_allow_html=True,
+)
+
+# Whimsical Masthead with Cute Smiling Wok Chef Cartoon SVG
+st.markdown(
+    '<div class="kitchen-masthead">'
+    '<div style="display:flex; align-items:center; gap:14px;">'
+    '<svg width="68" height="68" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    '<circle cx="40" cy="40" r="37" fill="#FEF08A" stroke="#2B1E16" stroke-width="3"/>'
+    '<path d="M24 26C20 26 18 22 21 19C22 14 29 12 34 15C38 11 45 12 48 16C53 14 59 17 58 22C61 25 59 29 55 29H24V26Z" fill="#FFFFFF" stroke="#2B1E16" stroke-width="2.5"/>'
+    '<rect x="25" y="28" width="30" height="6" rx="2" fill="#FF6B8B" stroke="#2B1E16" stroke-width="2"/>'
+    '<path d="M18 44H62C62 56 52 63 40 63C28 63 18 56 18 44Z" fill="#334155" stroke="#2B1E16" stroke-width="3"/>'
+    '<path d="M8 42L18 45" stroke="#D97706" stroke-width="5" stroke-linecap="round"/>'
+    '<path d="M8 42L18 45" stroke="#2B1E16" stroke-width="2" stroke-linecap="round"/>'
+    '<circle cx="34" cy="51" r="2.2" fill="#FFFFFF"/><circle cx="46" cy="51" r="2.2" fill="#FFFFFF"/>'
+    '<path d="M36 55Q40 59 44 55" stroke="#FDE047" stroke-width="2.5" stroke-linecap="round"/>'
+    '<circle cx="29" cy="54" r="2.5" fill="#FB7185"/><circle cx="51" cy="54" r="2.5" fill="#FB7185"/>'
+    '</svg>'
     '<div>'
     '<h1 class="brand-title">wo kecik</h1>'
-    '<div class="mono-sub">KITCHEN JOURNAL • TEMPAHAN • RESIT • ARKIB REKOD</div>'
+    '<div class="mono-sub">KITCHEN JOURNAL • TEMPAHAN • SLIP BANK • ARKIB</div>'
     '</div>'
-    '<div class="stamp-badge">🇲🇾 ILMU SOVEREIGN AI<br>DAPUR AUNTY AZLINA • 2026</div>'
+    '</div>'
+    '<div style="background:#FFFBEB; border:2.5px solid #2B1E16; border-radius:18px; padding:0.55rem 1rem; font-family:\'Space Mono\',monospace; font-size:0.74rem; font-weight:700; text-align:center; box-shadow:3px 3px 0px #2B1E16;">'
+    '🇲🇾 ILMU SOVEREIGN AI<br>DAPUR AUNTY AZLINA • 2026'
+    '</div>'
     '</div>',
     unsafe_allow_html=True,
 )
@@ -336,10 +471,10 @@ left_col, right_col = st.columns([1, 1.38], gap="large")
 
 with left_col:
     with st.container(border=True):
-        st.markdown("#### 📥 Log Masuk WhatsApp")
+        st.markdown("#### 🧑‍🍳 Kaunter Pesanan WhatsApp")
         st.markdown(
             '<div class="mono-sub" style="margin-top:-6px; margin-bottom:10px;">'
-            'TAMBAH CHAT BARU (TEMPAHAN LAMA KEKAL SELAMAT)</div>',
+            'TAMBAH PESANAN BARU KE DALAM BUKU DAPUR</div>',
             unsafe_allow_html=True,
         )
 
@@ -351,7 +486,7 @@ with left_col:
                         st.session_state["chat_box"] = f.read()
                     st.session_state["last_uploaded_file"] = None
         with col_clear:
-            if st.button("🧹 KOSONGKAN TEKS", use_container_width=True, help="Kosongkan kotak mesej sahaja; senarai tempahan sedia ada kekal."):
+            if st.button("🧹 KOSONGKAN TEKS", use_container_width=True, help="Kosongkan kotak mesej sahaja; pesanan sedia ada kekal selamat."):
                 st.session_state["chat_box"] = ""
                 st.session_state["last_uploaded_file"] = None
                 st.rerun()
@@ -370,12 +505,12 @@ with left_col:
         chat_input = st.text_area(
             "Perbualan Pelanggan:",
             key="chat_box",
-            height=190,
-            placeholder="Tampal mesej tempahan WhatsApp baru di sini...",
+            height=185,
+            placeholder="Tampal mesej tempahan WhatsApp pelanggan di sini...",
         )
 
         receipt_files = st.file_uploader(
-            "🧾 Resit Bayaran (Maybank / TnG / DuitNow):",
+            "🏦 Slip Resit Bank / e-Wallet (Maybank / TnG / DuitNow):",
             type=["png", "jpg", "jpeg"],
             accept_multiple_files=True,
         )
@@ -388,14 +523,14 @@ if run_btn:
     elif not chat_input.strip():
         st.warning("Sila muat naik fail .txt, tampal mesej WhatsApp, atau klik DEMO AUNTY terlebih dahulu.")
     else:
-        with st.spinner("🤖 ILMU sedang menyemak & menyusun tempahan..."):
+        with st.spinner("🍳 Kuali sedang panas! ILMU menyusun pesanan..."):
             parsed = parse_whatsapp_chat(api_key, chat_input)
             new_orders = parsed.get("orders", [])
             new_replies = parsed.get("whatsapp_reply", {})
 
             receipts_checked = []
             if receipt_files and HAS_RECEIPT_MODULE:
-                with st.spinner("🔍 Memadankan resit dengan pelanggan..."):
+                with st.spinner("🏦 Menyemak & memadankan slip transaksi bank..."):
                     receipts_checked = [
                         check_payment_receipt(api_key, f.getvalue(), new_orders)
                         for f in receipt_files
@@ -425,7 +560,7 @@ if run_btn:
                     if "BERJAYA" in str(matched_r.get("status", "")).upper():
                         o["paid"] = True
                         o["timeline"].append(
-                            f"🧾 Resit {matched_r.get('bank_atau_ewallet')} ({matched_r.get('jumlah_rm')}) disahkan: {ts}"
+                            f"🏦 Slip {matched_r.get('bank_atau_ewallet')} ({matched_r.get('jumlah_rm')}) disahkan: {ts}"
                         )
                 elif o.get("paid"):
                     o["timeline"].append(f"💳 Bayaran disahkan dalam chat: {ts}")
@@ -441,7 +576,7 @@ if run_btn:
 
             st.session_state["whatsapp_replies"].update(new_replies)
             save_db()
-            st.toast(f"✅ {len(new_orders)} rekod berjaya ditambah!", icon="🍱")
+            st.toast(f"🍱 {len(new_orders)} pesanan berjaya masuk ke buku dapur!", icon="🍳")
 
 with right_col:
     active_orders = st.session_state["active_orders"]
@@ -452,44 +587,47 @@ with right_col:
     unpaid_orders = [o for o in active_orders if not o.get("paid")]
     rush_orders = [o for o in active_orders if o.get("short_notice")]
 
+    # Cozy Kitchen Chalkboard Summary
     st.markdown(
-        f'<div class="today-dark-card">'
-        f'<div class="today-top">'
-        f'<span class="today-title">Ringkasan Hari Ini</span>'
-        f'<span class="today-date">● {len(active_orders)} AKTIF • {len(archived_orders)} ARKIB</span>'
+        f'<div class="chalkboard-card">'
+        f'<div class="chalkboard-top">'
+        f'<span class="chalkboard-title">📋 Papan Kapur Dapur Hari Ini</span>'
+        f'<span class="chalkboard-badge">● {len(active_orders)} AKTIF • {len(archived_orders)} ARKIB</span>'
         f'</div>'
-        f'<div class="today-sentence">'
-        f'Ada <strong>{len(accepted_active)} tempahan aktif sah 🍱</strong>, '
+        f'<div class="chalkboard-text">'
+        f'Terdapat <strong>{len(accepted_active)} pesanan sah dibayar 🍱</strong>, '
         f'<strong>{len(unpaid_orders)} menunggu bayaran ⏳</strong>, dan '
-        f'<strong>{len(rush_orders)} notis singkat &lt; 2 minggu ⚡</strong> dalam senarai semasa.'
+        f'<strong>{len(rush_orders)} notis singkat &lt; 2 minggu ⚡</strong> di dapur sekarang.'
         f'</div>'
         f'</div>',
         unsafe_allow_html=True,
     )
 
     t_orders, t_kitchen, t_replies, t_archive = st.tabs([
-        f"📁 AKTIF ({len(active_orders)})",
-        "🍳 DAPUR",
-        f"💬 BALASAN ({len(replies_dict)})",
+        f"🍱 PESANAN ({len(active_orders)})",
+        "🍳 MEJA MASAK",
+        f"💬 WHATSAPP ({len(replies_dict)})",
         f"🗄️ ARKIB ({len(archived_orders)})",
     ])
 
     with t_orders:
         if not active_orders:
             with st.container(border=True):
-                st.markdown("👈 Tiada tempahan aktif buat masa ini. Klik **📂 DEMO AUNTY** atau tampal mesej WhatsApp di sebelah kiri.")
+                st.markdown("👈 Dapur masih lengang! Klik **📂 DEMO AUNTY** atau tampal mesej tempahan di sebelah kiri.")
         else:
             for idx, o in enumerate(active_orders):
                 oid = o.get("id", str(idx))
                 cust_name = (o.get("customer") or "Pelanggan").strip()
+                item_label = o.get("item") or "Menu"
+                food_svg = get_food_cartoon_svg(item_label)
                 matched_r = o.get("matched_receipt")
                 is_paid = bool(o.get("paid"))
                 is_rush = bool(o.get("short_notice"))
                 missing = compute_missing_fields(o)
 
-                card_cls = "journal-card" if is_paid else "journal-card unpaid"
+                card_cls = "recipe-card" if is_paid else "recipe-card unpaid"
                 if matched_r and "BERJAYA" in str(matched_r.get("status", "")).upper():
-                    paid_pill = '<span class="tag-pill tag-paid">✓ RESIT DISAHKAN</span>'
+                    paid_pill = '<span class="tag-pill tag-paid">✓ SLIP BANK SAH</span>'
                 elif is_paid:
                     paid_pill = '<span class="tag-pill tag-paid">✓ DAH BAYAR</span>'
                 else:
@@ -500,26 +638,42 @@ with right_col:
                     f'<div class="alert-strip">⚠️ <strong>BELUM LENGKAP:</strong> {", ".join(missing)}</div>'
                     if missing else ""
                 )
-                receipt_html = (
-                    f'<div class="receipt-strip">'
-                    f'🧾 <strong>{matched_r.get("bank_atau_ewallet")} • {matched_r.get("jumlah_rm")}</strong> '
-                    f'(Ruj: {matched_r.get("no_rujukan")}) — <em>{matched_r.get("match_reason", "")}</em></div>'
-                    if matched_r else ""
-                )
+
+                # Authentic Bank Thermal Receipt Slip
+                if matched_r:
+                    receipt_html = (
+                        f'<div class="bank-slip">'
+                        f'<div class="bank-slip-header">'
+                        f'<span>🏦 {str(matched_r.get("bank_atau_ewallet", "BANK TRANSFER")).upper()}</span>'
+                        f'<span class="bank-stamp">DISAHKAN</span>'
+                        f'</div>'
+                        f'<div class="bank-row"><span>NO. RUJUKAN:</span><strong>{matched_r.get("no_rujukan", "-")}</strong></div>'
+                        f'<div class="bank-row"><span>TARIKH/MASA:</span><span>{matched_r.get("tarikh_masa", "-")}</span></div>'
+                        f'<div class="bank-row"><span>PADANAN:</span><span>{matched_r.get("match_reason", "-")}</span></div>'
+                        f'<div class="bank-total"><span>JUMLAH DITERIMA</span><span>{matched_r.get("jumlah_rm", "-")}</span></div>'
+                        f'</div>'
+                    )
+                else:
+                    receipt_html = ""
 
                 card_html = (
                     f'<div class="{card_cls}">'
-                    f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">'
+                    f'<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">'
+                    f'<div style="flex:1;">'
+                    f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">'
                     f'<span class="card-cust-name">{cust_name}</span>'
                     f'<div>{paid_pill} {rush_pill}</div>'
                     f'</div>'
-                    f'<div style="font-size:1rem; font-weight:700; margin-bottom:8px;">{o.get("qty")}x {o.get("item")}</div>'
-                    f'<div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:0.85rem; border-top:1px solid #E5DFD0; padding-top:8px;">'
+                    f'<div style="font-size:1.05rem; font-weight:800; color:#9A3412; margin-bottom:8px;">{o.get("qty")}x {item_label}</div>'
+                    f'</div>'
+                    f'<div style="flex-shrink:0;">{food_svg}</div>'
+                    f'</div>'
+                    f'<div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:0.85rem; border-top:1.5px dashed #D6C7B2; padding-top:8px;">'
                     f'<div><span class="mono-label">TELEFON</span><br><strong>{o.get("phone") or "Tiada"}</strong></div>'
                     f'<div><span class="mono-label">TARIKH & MASA</span><br><strong>{o.get("delivery_date") or "-"} ({o.get("delivery_time") or "-"})</strong></div>'
                     f'</div>'
                     f'<div style="font-size:0.85rem; margin-top:6px;"><span class="mono-label">LOKASI / ALAMAT</span><br>{o.get("address") or "Tiada"}</div>'
-                    f'<div style="font-size:0.84rem; color:#4A4842; margin-top:6px;"><span class="mono-label">NOTA DAPUR</span><br>{o.get("notes") or "-"}</div>'
+                    f'<div style="font-size:0.84rem; color:#5C4033; margin-top:6px;"><span class="mono-label">NOTA DAPUR</span><br>{o.get("notes") or "-"}</div>'
                     f'{receipt_html}'
                     f'{missing_html}'
                     f'</div>'
@@ -584,9 +738,9 @@ with right_col:
                 st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
 
     with t_kitchen:
-        st.markdown('<div class="mono-sub" style="margin-bottom:8px;">SENARAI MASAK AKTIF (AUTOMATIK TOLAK YANG SUDAH ARKIB)</div>', unsafe_allow_html=True)
+        st.markdown('<div class="mono-sub" style="margin-bottom:8px;">SENARAI BAHAN & HIDANGAN DI ATAS MEJA MASAK</div>', unsafe_allow_html=True)
         if not active_orders:
-            st.info("Tiada tempahan aktif untuk dimasak.")
+            st.info("Tiada pesanan aktif untuk dimasak.")
         else:
             agg = {}
             for o in active_orders:
@@ -607,7 +761,7 @@ with right_col:
         if not replies_dict:
             st.info("Tiada draf balasan WhatsApp lagi.")
         else:
-            bubble_colors = ["#FF6B6B", "#FFD93D", "#FF9F43", "#54A0FF", "#C8B6FF"]
+            bubble_colors = ["#FF8FA3", "#FDE047", "#FDBA74", "#7DD3FC", "#D8B4FE"]
             for idx, (customer, reply_text) in enumerate(replies_dict.items()):
                 bg = bubble_colors[idx % len(bubble_colors)]
                 st.markdown(f'<div class="bubble-header" style="background:{bg};">💬 {customer}</div>', unsafe_allow_html=True)
@@ -646,20 +800,26 @@ with right_col:
                 a_id = a.get("id", f"arc_{a_idx}")
                 timeline_items = a.get("timeline") or [f"✅ Diarkibkan: {a.get('completed_at', '-')}"]
                 timeline_html = "<br>".join(timeline_items)
+                food_svg = get_food_cartoon_svg(a.get("item") or "Menu")
 
                 arc_html = (
-                    f'<div class="journal-card archived">'
-                    f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">'
+                    f'<div class="recipe-card archived">'
+                    f'<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">'
+                    f'<div style="flex:1;">'
+                    f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">'
                     f'<span class="card-cust-name">{a.get("customer")}</span>'
                     f'<span class="tag-pill tag-done">🗄️ SELESAI • {a.get("completed_at", "-")}</span>'
                     f'</div>'
-                    f'<div style="font-size:1rem; font-weight:700; margin-bottom:8px;">{a.get("qty")}x {a.get("item")}</div>'
-                    f'<div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:0.85rem; border-top:1px solid #D1D5DB; padding-top:8px;">'
+                    f'<div style="font-size:1rem; font-weight:800; margin-bottom:8px;">{a.get("qty")}x {a.get("item")}</div>'
+                    f'</div>'
+                    f'<div style="flex-shrink:0;">{food_svg}</div>'
+                    f'</div>'
+                    f'<div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:0.85rem; border-top:1.5px dashed #A8A29E; padding-top:8px;">'
                     f'<div><span class="mono-label">TELEFON</span><br><strong>{a.get("phone") or "Tiada"}</strong></div>'
                     f'<div><span class="mono-label">TARIKH & MASA HANTAR</span><br><strong>{a.get("delivery_date") or "-"} ({a.get("delivery_time") or "-"})</strong></div>'
                     f'</div>'
                     f'<div style="font-size:0.85rem; margin-top:6px;"><span class="mono-label">LOKASI / ALAMAT</span><br>{a.get("address") or "Tiada"}</div>'
-                    f'<div style="font-size:0.84rem; color:#4A4842; margin-top:6px;"><span class="mono-label">NOTA DAPUR</span><br>{a.get("notes") or "-"}</div>'
+                    f'<div style="font-size:0.84rem; color:#5C4033; margin-top:6px;"><span class="mono-label">NOTA DAPUR</span><br>{a.get("notes") or "-"}</div>'
                     f'<div class="timeline-box"><strong>⏱️ GARIS MASA REKOD:</strong><br>{timeline_html}</div>'
                     f'</div>'
                 )
