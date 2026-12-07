@@ -1,4 +1,7 @@
 import os
+import json
+import uuid
+from datetime import datetime, timezone, timedelta
 import streamlit as st
 import pandas as pd
 from dotenv import load_dotenv
@@ -12,19 +15,75 @@ except ImportError:
 
 load_dotenv()
 
+MYT = timezone(timedelta(hours=8))
+DB_FILE = "orders_db.json"
+
+
+def now_myt() -> str:
+    return datetime.now(MYT).strftime("%d/%m/%Y, %I:%M %p")
+
+
+def compute_missing_fields(order: dict) -> list:
+    missing = []
+    checks = [
+        ("customer", "Nama pelanggan"),
+        ("phone", "Nombor telefon"),
+        ("address", "Alamat/Lokasi"),
+        ("delivery_date", "Tarikh penghantaran"),
+        ("delivery_time", "Masa penghantaran"),
+    ]
+    for key, label in checks:
+        val = str(order.get(key) or "").strip()
+        if not val or val.lower() in ("tiada", "-", "none", "null", "tidak dinyatakan"):
+            missing.append(label)
+    return missing
+
+
+def load_db():
+    if os.path.exists(DB_FILE):
+        try:
+            with open(DB_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data.get("active", []), data.get("archived", []), data.get("replies", {})
+        except Exception:
+            pass
+    return [], [], {}
+
+
+def save_db():
+    try:
+        with open(DB_FILE, "w", encoding="utf-8") as f:
+            json.dump(
+                {
+                    "active": st.session_state.get("active_orders", []),
+                    "archived": st.session_state.get("archived_orders", []),
+                    "replies": st.session_state.get("whatsapp_replies", {}),
+                },
+                f,
+                ensure_ascii=False,
+                indent=2,
+            )
+    except Exception:
+        pass
+
+
 st.set_page_config(
     page_title="Wo Kecik • Kitchen Journal",
     page_icon="🍱",
     layout="wide",
-    initial_sidebar_state="collapsed"
+    initial_sidebar_state="collapsed",
 )
 
-# Custom CSS: Cream graph-paper grid, retro display typography, folder tabs & speech bubbles
+if "active_orders" not in st.session_state:
+    act, arc, rep = load_db()
+    st.session_state["active_orders"] = act
+    st.session_state["archived_orders"] = arc
+    st.session_state["whatsapp_replies"] = rep
+
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800;9..144,900&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap');
 
-    /* Subtle graph-paper cream background */
     .stApp {
         background-color: #F6F3EB;
         background-image:
@@ -41,7 +100,6 @@ st.markdown("""
         max-width: 1180px;
     }
 
-    /* Editorial Masthead (Bloom Journal inspired) */
     .journal-header {
         display: flex;
         justify-content: space-between;
@@ -85,7 +143,6 @@ st.markdown("""
         transform: rotate(2deg);
     }
 
-    /* Dark "Today" Summary Card */
     .today-dark-card {
         background: #181817;
         color: #F6F3EB;
@@ -121,7 +178,6 @@ st.markdown("""
         font-weight: 800;
     }
 
-    /* Physical Folder Tabs styling */
     .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
         background: transparent;
@@ -130,13 +186,13 @@ st.markdown("""
     }
     .stTabs [data-baseweb="tab"] {
         font-family: 'Space Mono', monospace;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         font-weight: 700;
         text-transform: uppercase;
         border: 2px solid #181817;
         border-bottom: none;
         border-radius: 14px 14px 0 0;
-        padding: 0.55rem 1.1rem;
+        padding: 0.55rem 0.95rem;
         background-color: #E7DEC8;
         color: #181817;
     }
@@ -146,28 +202,30 @@ st.markdown("""
     .stTabs [data-baseweb="tab"]:nth-child(3) {
         background-color: #CBE4D6;
     }
+    .stTabs [data-baseweb="tab"]:nth-child(4) {
+        background-color: #D9D2F2;
+    }
     .stTabs [aria-selected="true"] {
         background-color: #FFFDF8 !important;
         transform: translateY(2px);
         box-shadow: 0 -2px 0 #181817;
     }
 
-    /* Tactile Journal Order Card */
     .journal-card {
         background: #FFFDF8;
         border: 2px solid #181817;
         border-radius: 18px;
         padding: 1.15rem 1.3rem;
-        margin-bottom: 0.95rem;
+        margin-bottom: 0.45rem;
         box-shadow: 4px 4px 0px #181817;
     }
     .journal-card.unpaid {
         background: #FFF1F2;
         box-shadow: 4px 4px 0px #E11D48;
     }
-    .journal-card.completed {
-        background: #F4F8F5;
-        opacity: 0.9;
+    .journal-card.archived {
+        background: #F4F6F4;
+        box-shadow: 4px 4px 0px #6B7280;
     }
     .card-cust-name {
         font-family: 'Fraunces', serif;
@@ -195,6 +253,7 @@ st.markdown("""
     .tag-paid { background: #B8E6C9; color: #123822; }
     .tag-unpaid { background: #FDA4AF; color: #4C0519; }
     .tag-rush { background: #FDE047; color: #422006; }
+    .tag-done { background: #DDD6FE; color: #2E1065; }
 
     .alert-strip {
         margin-top: 0.65rem;
@@ -215,8 +274,18 @@ st.markdown("""
         font-size: 0.82rem;
         color: #064E3B;
     }
+    .timeline-box {
+        margin-top: 0.7rem;
+        padding: 0.6rem 0.85rem;
+        border-radius: 10px;
+        background: #EFECE2;
+        border-left: 3px solid #181817;
+        font-family: 'Space Mono', monospace;
+        font-size: 0.74rem;
+        color: #292824;
+        line-height: 1.6;
+    }
 
-    /* Colorful Chat Bubbles for Replies */
     .bubble-header {
         padding: 0.7rem 1rem;
         border-radius: 18px 18px 18px 4px;
@@ -228,7 +297,6 @@ st.markdown("""
         box-shadow: 3px 3px 0px #181817;
     }
 
-    /* Tactile Buttons & Input Containers */
     div[data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #FFFDF8;
         border: 2px solid #181817 !important;
@@ -255,11 +323,11 @@ st.markdown(
     '<div class="journal-header">'
     '<div>'
     '<h1 class="brand-title">wo kecik</h1>'
-    '<div class="mono-sub">KITCHEN JOURNAL • TEMPAHAN • RESIT • SOP AUTOMATIK</div>'
+    '<div class="mono-sub">KITCHEN JOURNAL • TEMPAHAN • RESIT • ARKIB REKOD</div>'
     '</div>'
     '<div class="stamp-badge">🇲🇾 ILMU SOVEREIGN AI<br>DAPUR AUNTY AZLINA • 2026</div>'
     '</div>',
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
 api_key = os.getenv("ILMU_API_KEY") or st.secrets.get("ILMU_API_KEY", "")
@@ -269,7 +337,11 @@ left_col, right_col = st.columns([1, 1.38], gap="large")
 with left_col:
     with st.container(border=True):
         st.markdown("#### 📥 Log Masuk WhatsApp")
-        st.markdown('<div class="mono-sub" style="margin-top:-6px; margin-bottom:10px;">CHAT EXPORT ATAU TAMPAL TERUS</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="mono-sub" style="margin-top:-6px; margin-bottom:10px;">'
+            'TAMBAH CHAT BARU (TEMPAHAN LAMA KEKAL SELAMAT)</div>',
+            unsafe_allow_html=True,
+        )
 
         col_demo, col_clear = st.columns(2)
         with col_demo:
@@ -279,16 +351,15 @@ with left_col:
                         st.session_state["chat_box"] = f.read()
                     st.session_state["last_uploaded_file"] = None
         with col_clear:
-            if st.button("🗑️ KOSONGKAN", use_container_width=True):
+            if st.button("🧹 KOSONGKAN TEKS", use_container_width=True, help="Kosongkan kotak mesej sahaja; senarai tempahan sedia ada kekal."):
                 st.session_state["chat_box"] = ""
                 st.session_state["last_uploaded_file"] = None
-                st.session_state.pop("parsed_data", None)
-                st.session_state.pop("receipts", None)
+                st.rerun()
 
         uploaded_chat = st.file_uploader(
             "📄 Muat Naik Fail WhatsApp (.txt):",
             type=["txt"],
-            help="WhatsApp > More > Export chat > Without media (.txt)"
+            help="WhatsApp > More > Export chat > Without media (.txt)",
         )
         if uploaded_chat is not None:
             file_id = f"{uploaded_chat.name}_{uploaded_chat.size}"
@@ -299,17 +370,17 @@ with left_col:
         chat_input = st.text_area(
             "Perbualan Pelanggan:",
             key="chat_box",
-            height=195,
-            placeholder="Tampal mesej tempahan WhatsApp di sini..."
+            height=190,
+            placeholder="Tampal mesej tempahan WhatsApp baru di sini...",
         )
 
         receipt_files = st.file_uploader(
             "🧾 Resit Bayaran (Maybank / TnG / DuitNow):",
             type=["png", "jpg", "jpeg"],
-            accept_multiple_files=True
+            accept_multiple_files=True,
         )
 
-        run_btn = st.button("✨ SEMAK SOP & SUSUN", type="primary", use_container_width=True)
+        run_btn = st.button("✨ SEMAK & SUSUN", type="primary", use_container_width=True)
 
 if run_btn:
     if not api_key:
@@ -317,105 +388,107 @@ if run_btn:
     elif not chat_input.strip():
         st.warning("Sila muat naik fail .txt, tampal mesej WhatsApp, atau klik DEMO AUNTY terlebih dahulu.")
     else:
-        with st.spinner("🤖 ILMU sedang menyemak syarat SOP Aunty Azlina..."):
-            st.session_state["parsed_data"] = parse_whatsapp_chat(api_key, chat_input)
+        with st.spinner("🤖 ILMU sedang menyemak & menyusun tempahan..."):
+            parsed = parse_whatsapp_chat(api_key, chat_input)
+            new_orders = parsed.get("orders", [])
+            new_replies = parsed.get("whatsapp_reply", {})
 
-        if receipt_files:
-            if HAS_RECEIPT_MODULE:
+            receipts_checked = []
+            if receipt_files and HAS_RECEIPT_MODULE:
                 with st.spinner("🔍 Memadankan resit dengan pelanggan..."):
-                    parsed_orders = st.session_state["parsed_data"].get("orders", [])
-                    st.session_state["receipts"] = [
-                        check_payment_receipt(api_key, f.getvalue(), parsed_orders)
+                    receipts_checked = [
+                        check_payment_receipt(api_key, f.getvalue(), new_orders)
                         for f in receipt_files
                     ]
-            else:
-                st.info("Modul `receipt_checker.py` belum dijumpai dalam folder.")
+
+            ts = now_myt()
+            for o in new_orders:
+                cust_name = (o.get("customer") or "Pelanggan").strip()
+                matched_r = next(
+                    (
+                        r for r in receipts_checked
+                        if r.get("matched_customer")
+                        and r.get("matched_customer") not in ("Tidak Padan", "Perlu Pengesahan Manual")
+                        and (
+                            r["matched_customer"].lower() in cust_name.lower()
+                            or cust_name.lower() in r["matched_customer"].lower()
+                        )
+                    ),
+                    None,
+                )
+
+                o["id"] = str(uuid.uuid4())[:8]
+                o["created_at"] = ts
+                o["timeline"] = [f"📥 Diterima & disusun: {ts}"]
+                if matched_r:
+                    o["matched_receipt"] = matched_r
+                    if "BERJAYA" in str(matched_r.get("status", "")).upper():
+                        o["paid"] = True
+                        o["timeline"].append(
+                            f"🧾 Resit {matched_r.get('bank_atau_ewallet')} ({matched_r.get('jumlah_rm')}) disahkan: {ts}"
+                        )
+                elif o.get("paid"):
+                    o["timeline"].append(f"💳 Bayaran disahkan dalam chat: {ts}")
+
+                o["missing_info"] = compute_missing_fields(o)
+
+                if o.get("status") == "completed":
+                    o["completed_at"] = ts
+                    o["timeline"].append(f"✅ Rekod lepas diarkibkan: {ts}")
+                    st.session_state["archived_orders"].insert(0, o)
+                else:
+                    st.session_state["active_orders"].insert(0, o)
+
+            st.session_state["whatsapp_replies"].update(new_replies)
+            save_db()
+            st.toast(f"✅ {len(new_orders)} rekod berjaya ditambah!", icon="🍱")
 
 with right_col:
-    if "parsed_data" not in st.session_state:
-        st.markdown(
-            '<div class="today-dark-card">'
-            '<div class="today-top">'
-            '<span class="today-title">Hari Ini</span>'
-            '<span class="today-date">● SOP AUNTY AZLINA</span>'
-            '</div>'
-            '<div class="today-sentence">'
-            'Sedia menyemak <strong>bayaran sah ✅</strong>, memastikan <strong>5 butiran wajib 📋</strong> lengkap, '
-            'dan mengesan <strong>tempahan notis &lt; 2 minggu ⚡</strong> secara automatik.'
-            '</div>'
-            '</div>',
-            unsafe_allow_html=True
-        )
-        with st.container(border=True):
-            st.markdown("👈 Klik **📂 DEMO AUNTY** atau muat naik fail **`.txt`** WhatsApp di sebelah kiri untuk mula.")
-    else:
-        data = st.session_state["parsed_data"]
-        orders = data.get("orders", [])
-        receipts_list = st.session_state.get("receipts", [])
+    active_orders = st.session_state["active_orders"]
+    archived_orders = st.session_state["archived_orders"]
+    replies_dict = st.session_state["whatsapp_replies"]
 
-        def get_matched_receipt(customer_name: str):
-            c_lower = (customer_name or "").strip().lower()
-            if not c_lower:
-                return None
-            return next(
-                (
-                    r for r in receipts_list
-                    if r.get("matched_customer")
-                    and r.get("matched_customer") not in ("Tidak Padan", "Perlu Pengesahan Manual")
-                    and (
-                        r["matched_customer"].lower() in c_lower
-                        or c_lower in r["matched_customer"].lower()
-                    )
-                ),
-                None,
-            )
+    accepted_active = [o for o in active_orders if o.get("paid")]
+    unpaid_orders = [o for o in active_orders if not o.get("paid")]
+    rush_orders = [o for o in active_orders if o.get("short_notice")]
 
-        accepted_active = [
-            o for o in orders
-            if o.get("status") == "active" and (o.get("paid") or get_matched_receipt(o.get("customer")))
-        ]
-        unpaid_orders = [
-            o for o in orders
-            if not o.get("paid") and not get_matched_receipt(o.get("customer"))
-        ]
-        rush_orders = [o for o in orders if o.get("short_notice")]
+    st.markdown(
+        f'<div class="today-dark-card">'
+        f'<div class="today-top">'
+        f'<span class="today-title">Ringkasan Hari Ini</span>'
+        f'<span class="today-date">● {len(active_orders)} AKTIF • {len(archived_orders)} ARKIB</span>'
+        f'</div>'
+        f'<div class="today-sentence">'
+        f'Ada <strong>{len(accepted_active)} tempahan aktif sah 🍱</strong>, '
+        f'<strong>{len(unpaid_orders)} menunggu bayaran ⏳</strong>, dan '
+        f'<strong>{len(rush_orders)} notis singkat &lt; 2 minggu ⚡</strong> dalam senarai semasa.'
+        f'</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
-        # Dark "Today" Summary Card
-        st.markdown(
-            f'<div class="today-dark-card">'
-            f'<div class="today-top">'
-            f'<span class="today-title">Ringkasan Hari Ini</span>'
-            f'<span class="today-date">● {len(orders)} REKOD DIKESAN</span>'
-            f'</div>'
-            f'<div class="today-sentence">'
-            f'Ada <strong>{len(accepted_active)} tempahan aktif sah 🍱</strong>, '
-            f'<strong>{len(unpaid_orders)} menunggu bayaran ⏳</strong>, dan '
-            f'<strong>{len(rush_orders)} notis singkat &lt; 2 minggu ⚡</strong> perlu perhatian.'
-            f'</div>'
-            f'</div>',
-            unsafe_allow_html=True
-        )
+    t_orders, t_kitchen, t_replies, t_archive = st.tabs([
+        f"📁 AKTIF ({len(active_orders)})",
+        "🍳 DAPUR",
+        f"💬 BALASAN ({len(replies_dict)})",
+        f"🗄️ ARKIB ({len(archived_orders)})",
+    ])
 
-        # Physical Folder-Tab Bar
-        t_orders, t_kitchen, t_replies = st.tabs([
-            f"📁 PELANGGAN ({len(orders)})",
-            f"🍳 DAPUR ({len(data.get('kitchen_summary', []))})",
-            f"💬 BALASAN ({len(data.get('whatsapp_reply', {}))})"
-        ])
-
-        with t_orders:
-            for o in orders:
-                cust_name = (o.get("customer") or "").strip()
-                matched_r = get_matched_receipt(cust_name)
-
-                is_done = o.get("status") == "completed"
-                receipt_verified = matched_r is not None and "BERJAYA" in str(matched_r.get("status", "")).upper()
-                is_paid = bool(o.get("paid")) or receipt_verified
+    with t_orders:
+        if not active_orders:
+            with st.container(border=True):
+                st.markdown("👈 Tiada tempahan aktif buat masa ini. Klik **📂 DEMO AUNTY** atau tampal mesej WhatsApp di sebelah kiri.")
+        else:
+            for idx, o in enumerate(active_orders):
+                oid = o.get("id", str(idx))
+                cust_name = (o.get("customer") or "Pelanggan").strip()
+                matched_r = o.get("matched_receipt")
+                is_paid = bool(o.get("paid"))
                 is_rush = bool(o.get("short_notice"))
-                missing = o.get("missing_info") or []
+                missing = compute_missing_fields(o)
 
-                card_cls = "journal-card completed" if is_done else ("journal-card" if is_paid else "journal-card unpaid")
-                if receipt_verified:
+                card_cls = "journal-card" if is_paid else "journal-card unpaid"
+                if matched_r and "BERJAYA" in str(matched_r.get("status", "")).upper():
                     paid_pill = '<span class="tag-pill tag-paid">✓ RESIT DISAHKAN</span>'
                 elif is_paid:
                     paid_pill = '<span class="tag-pill tag-paid">✓ DAH BAYAR</span>'
@@ -453,22 +526,158 @@ with right_col:
                 )
                 st.markdown(card_html, unsafe_allow_html=True)
 
-        with t_kitchen:
-            st.markdown('<div class="mono-sub" style="margin-bottom:8px;">SENARAI PENYEDIAAN BAHAN & KUANTITI</div>', unsafe_allow_html=True)
-            if data.get("kitchen_summary"):
-                kitchen_df = pd.DataFrame(data["kitchen_summary"]).rename(
-                    columns={"item": "Menu / Bahan", "total_qty": "Jumlah Kuantiti"}
-                )
-                st.dataframe(kitchen_df, use_container_width=True, hide_index=True)
+                b_done, b_del = st.columns([2.2, 1])
+                with b_done:
+                    if st.button("✅ Selesai & Pindah ke Arkib", key=f"done_{oid}", use_container_width=True):
+                        done_ts = now_myt()
+                        o["status"] = "completed"
+                        o["completed_at"] = done_ts
+                        o.setdefault("timeline", []).append(f"✅ Tempahan selesai & diarkibkan: {done_ts}")
+                        st.session_state["archived_orders"].insert(0, o)
+                        st.session_state["active_orders"].pop(idx)
+                        save_db()
+                        st.rerun()
+                with b_del:
+                    if st.button("🗑️ Padam", key=f"del_{oid}", use_container_width=True):
+                        st.session_state["active_orders"].pop(idx)
+                        save_db()
+                        st.rerun()
 
-        with t_replies:
-            st.markdown('<div class="mono-sub" style="margin-bottom:8px;">KLIK IKON COPY UNTUK TERUS HANTAR KE WHATSAPP</div>', unsafe_allow_html=True)
+                with st.expander(f"✏️ Kemaskini Maklumat / Bayaran — {cust_name}"):
+                    with st.form(key=f"edit_form_{oid}"):
+                        ec1, ec2 = st.columns(2)
+                        with ec1:
+                            new_name = st.text_input("Nama Pelanggan", value=o.get("customer") or "")
+                            new_phone = st.text_input("No. Telefon", value="" if (o.get("phone") or "").lower() == "tiada" else (o.get("phone") or ""))
+                            new_date = st.text_input("Tarikh Penghantaran", value=o.get("delivery_date") or "")
+                        with ec2:
+                            new_item = st.text_input("Menu Tempahan", value=o.get("item") or "")
+                            new_qty = st.number_input("Kuantiti", min_value=1, value=int(o.get("qty") or 1))
+                            new_time = st.text_input("Masa Penghantaran", value=o.get("delivery_time") or "")
+
+                        new_addr = st.text_input("Alamat / Lokasi Penuh", value="" if (o.get("address") or "").lower() == "tiada" else (o.get("address") or ""))
+                        new_notes = st.text_area("Nota Dapur", value=o.get("notes") or "", height=70)
+
+                        ec3, ec4 = st.columns(2)
+                        with ec3:
+                            new_paid = st.checkbox("✅ Bayaran Sah Diterima", value=bool(o.get("paid")))
+                        with ec4:
+                            new_rush = st.checkbox("⚡ Notis < 2 Minggu (+Caj)", value=bool(o.get("short_notice")))
+
+                        if st.form_submit_button("💾 Simpan Perubahan", use_container_width=True):
+                            edit_ts = now_myt()
+                            o["customer"] = new_name.strip() or cust_name
+                            o["phone"] = new_phone.strip() or "Tiada"
+                            o["delivery_date"] = new_date.strip()
+                            o["delivery_time"] = new_time.strip()
+                            o["item"] = new_item.strip()
+                            o["qty"] = int(new_qty)
+                            o["address"] = new_addr.strip() or "Tiada"
+                            o["notes"] = new_notes.strip()
+                            o["paid"] = new_paid
+                            o["short_notice"] = new_rush
+                            o["missing_info"] = compute_missing_fields(o)
+                            o.setdefault("timeline", []).append(f"✏️ Maklumat dikemaskini oleh Aunty: {edit_ts}")
+                            save_db()
+                            st.rerun()
+
+                st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+
+    with t_kitchen:
+        st.markdown('<div class="mono-sub" style="margin-bottom:8px;">SENARAI MASAK AKTIF (AUTOMATIK TOLAK YANG SUDAH ARKIB)</div>', unsafe_allow_html=True)
+        if not active_orders:
+            st.info("Tiada tempahan aktif untuk dimasak.")
+        else:
+            agg = {}
+            for o in active_orders:
+                menu_name = (o.get("item") or "Menu").strip()
+                qty_val = int(o.get("qty") or 0)
+                status_tag = "Sah Bayar" if o.get("paid") else "Belum Bayar (KIV)"
+                key = (menu_name, status_tag)
+                agg[key] = agg.get(key, 0) + qty_val
+
+            kitchen_rows = [
+                {"Menu / Hidangan": k[0], "Status Bayaran": k[1], "Jumlah Kuantiti": v}
+                for k, v in agg.items()
+            ]
+            st.dataframe(pd.DataFrame(kitchen_rows), use_container_width=True, hide_index=True)
+
+    with t_replies:
+        st.markdown('<div class="mono-sub" style="margin-bottom:8px;">KLIK IKON COPY UNTUK TERUS HANTAR KE WHATSAPP</div>', unsafe_allow_html=True)
+        if not replies_dict:
+            st.info("Tiada draf balasan WhatsApp lagi.")
+        else:
             bubble_colors = ["#FF6B6B", "#FFD93D", "#FF9F43", "#54A0FF", "#C8B6FF"]
-            for idx, (customer, reply_text) in enumerate(data.get("whatsapp_reply", {}).items()):
+            for idx, (customer, reply_text) in enumerate(replies_dict.items()):
                 bg = bubble_colors[idx % len(bubble_colors)]
                 st.markdown(f'<div class="bubble-header" style="background:{bg};">💬 {customer}</div>', unsafe_allow_html=True)
                 st.code(reply_text, language="text")
 
-        if receipts_list:
-            st.markdown('<div class="mono-sub" style="margin-top:1rem;">LOG SEMAKAN RESIT</div>', unsafe_allow_html=True)
-            st.dataframe(pd.DataFrame(receipts_list), use_container_width=True, hide_index=True)
+    with t_archive:
+        st.markdown('<div class="mono-sub" style="margin-bottom:8px;">ARKIB TEMPAHAN SELESAI & GARIS MASA PELANGGAN</div>', unsafe_allow_html=True)
+        if not archived_orders:
+            with st.container(border=True):
+                st.info("Belum ada tempahan diarkibkan. Klik **✅ Selesai & Pindah ke Arkib** pada mana-mana kad pelanggan aktif apabila penghantaran selesai.")
+        else:
+            export_rows = []
+            for a in archived_orders:
+                export_rows.append({
+                    "Pelanggan": a.get("customer"),
+                    "Telefon": a.get("phone"),
+                    "Menu": a.get("item"),
+                    "Kuantiti": a.get("qty"),
+                    "Tarikh Hantar": a.get("delivery_date"),
+                    "Masa Hantar": a.get("delivery_time"),
+                    "Alamat": a.get("address"),
+                    "Nota": a.get("notes"),
+                    "Tarikh Selesai": a.get("completed_at", "-"),
+                    "Garis Masa": " | ".join(a.get("timeline", [])),
+                })
+            csv_data = pd.DataFrame(export_rows).to_csv(index=False).encode("utf-8-sig")
+            st.download_button(
+                "📥 Muat Turun Rekod Arkib (.CSV)",
+                data=csv_data,
+                file_name=f"arkib_wokecik_{datetime.now(MYT).strftime('%Y%m%d')}.csv",
+                mime="text/csv",
+                use_container_width=True,
+            )
+
+            for a_idx, a in enumerate(archived_orders):
+                a_id = a.get("id", f"arc_{a_idx}")
+                timeline_items = a.get("timeline") or [f"✅ Diarkibkan: {a.get('completed_at', '-')}"]
+                timeline_html = "<br>".join(timeline_items)
+
+                arc_html = (
+                    f'<div class="journal-card archived">'
+                    f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">'
+                    f'<span class="card-cust-name">{a.get("customer")}</span>'
+                    f'<span class="tag-pill tag-done">🗄️ SELESAI • {a.get("completed_at", "-")}</span>'
+                    f'</div>'
+                    f'<div style="font-size:1rem; font-weight:700; margin-bottom:8px;">{a.get("qty")}x {a.get("item")}</div>'
+                    f'<div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:0.85rem; border-top:1px solid #D1D5DB; padding-top:8px;">'
+                    f'<div><span class="mono-label">TELEFON</span><br><strong>{a.get("phone") or "Tiada"}</strong></div>'
+                    f'<div><span class="mono-label">TARIKH & MASA HANTAR</span><br><strong>{a.get("delivery_date") or "-"} ({a.get("delivery_time") or "-"})</strong></div>'
+                    f'</div>'
+                    f'<div style="font-size:0.85rem; margin-top:6px;"><span class="mono-label">LOKASI / ALAMAT</span><br>{a.get("address") or "Tiada"}</div>'
+                    f'<div style="font-size:0.84rem; color:#4A4842; margin-top:6px;"><span class="mono-label">NOTA DAPUR</span><br>{a.get("notes") or "-"}</div>'
+                    f'<div class="timeline-box"><strong>⏱️ GARIS MASA REKOD:</strong><br>{timeline_html}</div>'
+                    f'</div>'
+                )
+                st.markdown(arc_html, unsafe_allow_html=True)
+
+                r_col, d_col = st.columns([2, 1])
+                with r_col:
+                    if st.button("↩️ Pulihkan ke Aktif", key=f"restore_{a_id}", use_container_width=True):
+                        a["status"] = "active"
+                        a.setdefault("timeline", []).append(f"↩️ Dipulihkan ke senarai aktif: {now_myt()}")
+                        st.session_state["active_orders"].insert(0, a)
+                        st.session_state["archived_orders"].pop(a_idx)
+                        save_db()
+                        st.rerun()
+                with d_col:
+                    if st.button("🗑️ Padam Kekal", key=f"perm_del_{a_id}", use_container_width=True):
+                        st.session_state["archived_orders"].pop(a_idx)
+                        save_db()
+                        st.rerun()
+
+                st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
