@@ -7,7 +7,7 @@ from datetime import datetime, timezone, timedelta
 import streamlit as st
 from openai import OpenAI
 
-DEFAULT_ILMU_URL = "https://api.ilmu.ai/v1"
+DEFAULT_ILMU_URL = "https://api.ytlailabs.tech/v1"
 MYT = timezone(timedelta(hours=8))
 
 NOISE_PATTERNS = (
@@ -34,7 +34,6 @@ def _get_base_url() -> str:
     url = os.getenv("ILMU_BASE_URL") or _safe_secret("ILMU_BASE_URL")
     if url:
         return url
-    # Auto-detect the working base_url already used in receipt_checker.py
     try:
         import receipt_checker
         src = inspect.getsource(receipt_checker)
@@ -60,7 +59,6 @@ def _clean_text(chat_text: str) -> str:
 
 
 def _split_chat_sections(cleaned_text: str) -> list:
-    """Splits 1 customer section per worker for fast parallel parsing."""
     if "=== FULL CHAT:" in cleaned_text:
         parts = re.split(r"(?==== FULL CHAT:)", cleaned_text)
         return [p.strip() for p in parts if p.strip()]
@@ -82,8 +80,8 @@ def _parse_section(api_key: str, base_url: str, section_text: str, today_str: st
     client = OpenAI(
         api_key=api_key,
         base_url=base_url,
-        timeout=15.0,
-        max_retries=1,
+        timeout=35.0,
+        max_retries=2,
     )
 
     system_prompt = f"""Anda pembantu pintar dapur "Wo Kecik" (Aunty Azlina). Hari ini: {today_str}.
@@ -132,7 +130,7 @@ Format JSON tepat:
     response = client.chat.completions.create(
         model="ilmu-glm-5.3",
         temperature=0.1,
-        max_tokens=1800,
+        max_tokens=3500,
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": section_text},
@@ -165,7 +163,7 @@ def _cached_parallel_parse(_api_key: str, base_url: str, cleaned_text: str, toda
     merged_replies = {}
     seen_orders = set()
 
-    with ThreadPoolExecutor(max_workers=min(5, len(sections))) as executor:
+    with ThreadPoolExecutor(max_workers=min(2, len(sections))) as executor:
         futures = [
             executor.submit(_parse_section, _api_key, base_url, sec, today_str)
             for sec in sections
