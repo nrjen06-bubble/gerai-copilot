@@ -64,13 +64,13 @@ def _split_chat_sections(cleaned_text: str) -> list:
         return [p.strip() for p in parts if p.strip()]
 
     lines = cleaned_text.splitlines()
-    if len(lines) <= 130:
+    if len(lines) <= 95:
         return [cleaned_text]
 
     chunks = []
-    step = 115
+    step = 85
     for i in range(0, len(lines), step):
-        chunk = "\n".join(lines[i : i + 130])
+        chunk = "\n".join(lines[i : i + 95])
         if chunk.strip():
             chunks.append(chunk)
     return chunks
@@ -80,7 +80,7 @@ def _parse_section(api_key: str, base_url: str, section_text: str, today_str: st
     client = OpenAI(
         api_key=api_key,
         base_url=base_url,
-        timeout=60.0,
+        timeout=30.0,
         max_retries=1,
     )
 
@@ -128,19 +128,25 @@ Format JSON tepat:
 }}"""
 
     try:
-        response = client.chat.completions.create(
+        stream = client.chat.completions.create(
             model="ilmu-glm-5.3",
             temperature=0.1,
-            max_tokens=2200,
+            max_tokens=1600,
+            stream=True,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": section_text},
             ],
         )
+        chunks = []
+        for event in stream:
+            delta = event.choices[0].delta.content if event.choices and event.choices[0].delta else None
+            if delta:
+                chunks.append(delta)
+        raw = "".join(chunks).strip()
     except Exception:
         return {"orders": [], "whatsapp_reply": {}}
 
-    raw = (response.choices[0].message.content or "").strip()
     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
 
     try:
