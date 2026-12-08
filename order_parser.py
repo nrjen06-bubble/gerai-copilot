@@ -80,8 +80,8 @@ def _parse_section(api_key: str, base_url: str, section_text: str, today_str: st
     client = OpenAI(
         api_key=api_key,
         base_url=base_url,
-        timeout=35.0,
-        max_retries=2,
+        timeout=60.0,
+        max_retries=1,
     )
 
     system_prompt = f"""Anda pembantu pintar dapur "Wo Kecik" (Aunty Azlina). Hari ini: {today_str}.
@@ -127,15 +127,18 @@ Format JSON tepat:
   }}
 }}"""
 
-    response = client.chat.completions.create(
-        model="ilmu-glm-5.3",
-        temperature=0.1,
-        max_tokens=3500,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": section_text},
-        ],
-    )
+    try:
+        response = client.chat.completions.create(
+            model="ilmu-glm-5.3",
+            temperature=0.1,
+            max_tokens=2200,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": section_text},
+            ],
+        )
+    except Exception:
+        return {"orders": [], "whatsapp_reply": {}}
 
     raw = (response.choices[0].message.content or "").strip()
     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
@@ -163,7 +166,7 @@ def _cached_parallel_parse(_api_key: str, base_url: str, cleaned_text: str, toda
     merged_replies = {}
     seen_orders = set()
 
-    with ThreadPoolExecutor(max_workers=min(2, len(sections))) as executor:
+    with ThreadPoolExecutor(max_workers=1) as executor:
         futures = [
             executor.submit(_parse_section, _api_key, base_url, sec, today_str)
             for sec in sections
